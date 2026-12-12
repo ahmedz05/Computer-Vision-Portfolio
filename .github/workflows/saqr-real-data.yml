@@ -1,0 +1,71 @@
+name: SAQR Egyptian Arabic OCR Benchmark
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "14-arabic-ocr-classifier/prepare_saqr.py"
+      - "14-arabic-ocr-classifier/train.py"
+      - "14-arabic-ocr-classifier/evaluate.py"
+      - "14-arabic-ocr-classifier/crop_ocr/**"
+      - ".github/workflows/saqr-real-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  saqr-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install OCR and acquisition dependencies
+        run: |
+          python -m pip install numpy Pillow datasets
+
+      - name: Download SAQR and verify writer-independent splits
+        run: |
+          python 14-arabic-ocr-classifier/prepare_saqr.py --output data/saqr
+
+      - name: Train the existing Arabic CRNN on handwritten lines
+        run: |
+          python 14-arabic-ocr-classifier/train.py \
+            --data-dir data/saqr \
+            --epochs 5 \
+            --batch-size 16 \
+            --device cpu
+
+      - name: Evaluate CER and WER on the preserved writer-independent test set
+        run: |
+          python 14-arabic-ocr-classifier/evaluate.py \
+            --data-dir data/saqr \
+            --checkpoint outputs/best_model.pt \
+            --batch-size 16 \
+            --device cpu \
+            --output outputs/saqr_evaluation.json
+
+      - name: Upload aggregate metrics and dataset card only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saqr-arabic-ocr-evaluation
+          path: |
+            data/saqr/DATASET_CARD.json
+            14-arabic-ocr-classifier/outputs/training_history.json
+            14-arabic-ocr-classifier/outputs/saqr_evaluation.json
+          if-no-files-found: warn
+          retention-days: 30
