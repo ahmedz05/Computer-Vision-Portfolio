@@ -7,6 +7,7 @@ from torch.utils.data import DataLoader
 
 from crop_ocr.dataset import (
     ArabicOCRDataset,
+    DEFAULT_ARABIC_CHARACTERS,
     build_vocabulary,
     collate_batch,
     load_annotations,
@@ -44,19 +45,23 @@ def main():
 
     train_records = load_annotations(train_csv)
     val_records = load_annotations(val_csv)
+    test_records = load_annotations(data_dir / "test.csv")
 
+    # Use a fixed language alphabet in addition to characters observed in
+    # training labels. This avoids rejecting a valid held-out Arabic digit or
+    # punctuation mark that is absent from a small training partition.
     char_to_idx = build_vocabulary(
-        record["text"] for record in train_records
+        (record["text"] for record in train_records),
+        extra_characters=DEFAULT_ARABIC_CHARACTERS,
     )
 
-    # Validate that validation characters exist in the training vocabulary.
-    for record in val_records:
-        unknown = set(record["text"]) - set(char_to_idx)
-
-        if unknown:
-            raise ValueError(
-                f"Validation set contains unseen characters: {unknown}"
-            )
+    for split_name, records in (("validation", val_records), ("test", test_records)):
+        for record in records:
+            unknown = set(record["text"]) - set(char_to_idx)
+            if unknown:
+                raise ValueError(
+                    f"{split_name.title()} set contains characters outside the declared OCR alphabet: {unknown}"
+                )
 
     train_dataset = ArabicOCRDataset(
         train_csv,
