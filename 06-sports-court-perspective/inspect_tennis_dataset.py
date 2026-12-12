@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import urllib.request
+import urllib.parse
 from collections import Counter
 from pathlib import PurePosixPath
 from remotezip import RemoteZip
@@ -69,7 +70,7 @@ def inspect_archive(url: str = DATASET_URL) -> dict:
         names = archive.namelist()
         report = {
             **DATASET_CARD,
-            "final_url_host": urllib.request.urlparse(final_url).netloc if hasattr(urllib.request, "urlparse") else "huggingface.co",
+            "final_url_host": urllib.parse.urlparse(final_url).netloc,
             "content_length_bytes": int(content_length) if content_length else None,
             **summarize_names(names),
         }
