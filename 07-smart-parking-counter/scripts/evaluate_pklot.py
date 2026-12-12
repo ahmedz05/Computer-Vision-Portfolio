@@ -122,8 +122,8 @@ def evaluate_records(
     occupancy_threshold: float = 0.12,
     evaluation_split: str = "test",
 ) -> dict:
-    if evaluation_split not in {"val", "test"}:
-        raise ValueError("evaluation_split must be 'val' or 'test'")
+    if evaluation_split not in {"validation", "test"}:
+        raise ValueError("evaluation_split must be 'validation' or 'test'")
     dataset_root = Path(dataset_root).resolve()
 
     by_lot = defaultdict(list)
@@ -226,7 +226,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("outputs/pklot_evaluation.json"))
     parser.add_argument("--pixel-threshold", type=int, default=25)
     parser.add_argument("--occupancy-threshold", type=float, default=0.12)
-    parser.add_argument("--evaluation-split", choices=("val", "test"), default="test")
+    parser.add_argument("--evaluation-split", choices=("validation", "test"), default="test")
     parser.add_argument("--config", type=Path, default=None)
     args = parser.parse_args()
 
