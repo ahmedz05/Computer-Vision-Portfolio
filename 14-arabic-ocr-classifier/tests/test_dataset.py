@@ -7,6 +7,7 @@ from PIL import Image
 
 from crop_ocr.dataset import (
     ArabicOCRDataset,
+    DEFAULT_ARABIC_CHARACTERS,
     build_vocabulary,
     collate_batch,
     decode_indices,
@@ -131,3 +132,15 @@ def test_dataset_rejects_unknown_character(tmp_path):
             tmp_path,
             {"ا": 1},
         )
+
+
+
+def test_declared_arabic_alphabet_includes_digits_absent_from_training():
+    vocabulary = build_vocabulary(
+        ["اب"],
+        extra_characters=DEFAULT_ARABIC_CHARACTERS,
+    )
+
+    assert "٧" in vocabulary
+    assert "٥" in vocabulary
+    assert "،" in vocabulary
