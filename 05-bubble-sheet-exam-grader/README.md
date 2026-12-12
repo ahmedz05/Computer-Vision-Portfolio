@@ -94,3 +94,12 @@ python -m pytest -v
 The configurable OMR pipeline, answer classification, grading logic, and synthetic-image tests are implemented.
 
 Real answer-sheet scans and template calibration remain pending.
+
+
+## Wild-OMR public benchmark acquisition
+
+[Wild-OMR](https://zenodo.org/records/21710005) provides 769 released phone-camera captures of 30 anonymous, synthetically keyed answer sheets, including flat, dim, glare, tilted, and hand-held conditions. Images, annotations, metadata, and predictions are CC BY 4.0; code is MIT. The archive is about 1.9 GB.
+
+The branch adds an acquisition workflow that downloads the archive and inventories image, CSV, JSON, and documentation files without committing the dataset. The inventory is used to map the provider's sheet IDs, answer keys, QR identifiers, capture conditions, and layout metadata to this project's configurable bubble grid.
+
+The dataset is not yet considered evaluated. The existing grader requires calibrated grid coordinates and four sheet corners; per-question accuracy will only be reported after those fields are mapped and the pipeline is run on the provider's held-out captures.
