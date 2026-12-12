@@ -10,6 +10,6 @@ SPEC.loader.exec_module(MODULE)
 
 def test_adapter_rejects_empty_annotation_file(tmp_path):
     source=tmp_path/"annotations.csv"
-    source.write_text("image1,image2,split,pair_id\n",encoding="utf-8")
+    source.write_text("image1,image2,scene_id,split,pair_id\n",encoding="utf-8")
     with pytest.raises(ValueError,match="No pairs"):
         MODULE.prepare(source,tmp_path,tmp_path/"prepared")
