@@ -1,38 +1,92 @@
 """Validate overlapping-image pair annotations for panorama evaluation.
 
-CSV columns: image1,image2,scene_id,split,pair_id. All pairs from one scene stay in one split. Optional homography_json stores a
-3x3 ground-truth matrix. Paths are relative to --root.
+CSV columns: image1,image2,scene_id,split,pair_id. All pairs from one scene stay
+in one split. Optional homography_json stores a 3x3 ground-truth matrix.
 """
-import argparse,csv,json
+import argparse
+import csv
+import json
 from pathlib import Path
+
 import numpy as np
 
-def prepare(csv_path,root,out):
-    rows=[];seen=set();scene_splits={};root=Path(root).resolve()
-    with Path(csv_path).open(newline="",encoding="utf-8-sig") as f:
-        rd=csv.DictReader(f);need={"image1","image2","scene_id","split","pair_id"}
-        if need-set(rd.fieldnames or []):raise ValueError(f"Required columns: {sorted(need)}")
-        for n,r in enumerate(rd,2):
-            if r["split"] not in {"train","val","test"}:raise ValueError(f"Invalid split at row {n}")
-            if not r["pair_id"] or r["pair_id"] in seen:raise ValueError(f"Empty/duplicate pair_id at row {n}")
-            seen.add(r["pair_id"]);scene=r["scene_id"].strip()\n            if not scene:raise ValueError(f"Empty scene_id at row {n}")\n            if scene in scene_splits and scene_splits[scene]!=r["split"]:raise ValueError(f"Scene leakage across splits: {scene}")\n            scene_splits[scene]=r["split"]\n            record={"pair_id":r["pair_id"],"scene_id":scene,"image1":r["image1"],"image2":r["image2"],"split":r["split"]}
-            for field in ("image1","image2"):
-                p=(root/r[field]).resolve()
-                try:p.relative_to(root)
-                except ValueError:raise ValueError(f"{field} escapes dataset root at row {n}")
-                if not p.is_file():raise FileNotFoundError(p)
-            raw=r.get("homography_json","").strip()
-            if raw:
-                h=np.asarray(json.loads(raw),dtype=float)
-                if h.shape!=(3,3) or not np.isfinite(h).all():raise ValueError(f"Invalid 3x3 homography at row {n}")
-                record["homography"]=h.tolist()
-            rows.append(record)
-    if not rows:raise ValueError("No pairs provided")
-    out=Path(out);out.mkdir(parents=True,exist_ok=True)
-    for s in ("train","val","test"):
-        (out/f"{s}.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows if x["split"]==s),encoding="utf-8")
-    card={"source":"User-curated overlapping image pairs","pairs":len(rows),"scenes":len(scene_splits),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"Landmark retrieval datasets are not automatically panorama-pair ground truth. Capture or annotate overlapping pairs and homographies separately."}
-    (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
-if __name__=="__main__":
- p=argparse.ArgumentParser();p.add_argument("--annotations",required=True);p.add_argument("--root",required=True);p.add_argument("--output",required=True);a=p.parse_args();print(json.dumps(prepare(a.annotations,a.root,a.output),indent=2))
+def prepare(csv_path, root, out):
+    rows = []
+    seen = set()
+    scene_splits = {}
+    root = Path(root).resolve()
+    with Path(csv_path).open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        required = {"image1", "image2", "scene_id", "split", "pair_id"}
+        missing = required - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"Required columns: {sorted(missing)}")
+        for line, row in enumerate(reader, 2):
+            if row["split"] not in {"train", "val", "test"}:
+                raise ValueError(f"Invalid split at row {line}")
+            pair_id = row["pair_id"].strip()
+            scene_id = row["scene_id"].strip()
+            if not pair_id or pair_id in seen:
+                raise ValueError(f"Empty/duplicate pair_id at row {line}")
+            if not scene_id:
+                raise ValueError(f"Empty scene_id at row {line}")
+            if scene_id in scene_splits and scene_splits[scene_id] != row["split"]:
+                raise ValueError(f"Scene leakage across splits: {scene_id}")
+            seen.add(pair_id)
+            scene_splits[scene_id] = row["split"]
+            record = {
+                "pair_id": pair_id,
+                "scene_id": scene_id,
+                "image1": row["image1"],
+                "image2": row["image2"],
+                "split": row["split"],
+            }
+            for field in ("image1", "image2"):
+                image_path = (root / row[field]).resolve()
+                try:
+                    image_path.relative_to(root)
+                except ValueError as error:
+                    raise ValueError(f"{field} escapes dataset root at row {line}") from error
+                if not image_path.is_file():
+                    raise FileNotFoundError(image_path)
+            raw_homography = row.get("homography_json", "").strip()
+            if raw_homography:
+                homography = np.asarray(json.loads(raw_homography), dtype=float)
+                if homography.shape != (3, 3) or not np.isfinite(homography).all():
+                    raise ValueError(f"Invalid 3x3 homography at row {line}")
+                record["homography"] = homography.tolist()
+            rows.append(record)
+    if not rows:
+        raise ValueError("No pairs provided")
+    output = Path(out)
+    output.mkdir(parents=True, exist_ok=True)
+    for split in ("train", "val", "test"):
+        payload = "".join(
+            json.dumps(item) + "\n" for item in rows if item["split"] == split
+        )
+        (output / f"{split}.jsonl").write_text(payload, encoding="utf-8")
+    card = {
+        "source": "User-curated overlapping image pairs",
+        "pairs": len(rows),
+        "scenes": len(scene_splits),
+        "split_counts": {
+            split: sum(item["split"] == split for item in rows)
+            for split in ("train", "val", "test")
+        },
+        "note": (
+            "Landmark retrieval datasets are not automatically panorama-pair "
+            "ground truth. Capture or annotate overlapping pairs and homographies separately."
+        ),
+    }
+    (output / "DATASET_CARD.json").write_text(json.dumps(card, indent=2), encoding="utf-8")
+    return card
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--annotations", required=True)
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    print(json.dumps(prepare(args.annotations, args.root, args.output), indent=2))
