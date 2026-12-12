@@ -67,7 +67,7 @@ def prepare(csv_path, root, out):
         )
         (output / f"{split}.jsonl").write_text(payload, encoding="utf-8")
     card = {
-        "source": "User-curated overlapping image pairs",
+        "source": "Source-provided or user-curated overlapping image pairs",
         "pairs": len(rows),
         "scenes": len(scene_splits),
         "split_counts": {
