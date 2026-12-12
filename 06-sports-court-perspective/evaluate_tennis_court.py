@@ -45,6 +45,38 @@ def _point_to_segment_distance(point: np.ndarray, start: np.ndarray,
     return float(np.linalg.norm(point - projection))
 
 
+def _clip_segment_to_image(start: np.ndarray, end: np.ndarray,
+                           width: int, height: int):
+    """Clip a line segment to the visible image rectangle (Liang-Barsky)."""
+    x0, y0 = map(float, start)
+    x1, y1 = map(float, end)
+    dx, dy = x1 - x0, y1 - y0
+    u_min, u_max = 0.0, 1.0
+    bounds = (
+        (-dx, x0),
+        (dx, width - 1 - x0),
+        (-dy, y0),
+        (dy, height - 1 - y0),
+    )
+    for p, q in bounds:
+        if abs(p) < 1e-12:
+            if q < 0:
+                return None
+            continue
+        ratio = q / p
+        if p < 0:
+            u_min = max(u_min, ratio)
+        else:
+            u_max = min(u_max, ratio)
+        if u_min > u_max:
+            return None
+    clipped_start = np.array([x0 + u_min * dx, y0 + u_min * dy], dtype=np.float32)
+    clipped_end = np.array([x0 + u_max * dx, y0 + u_max * dy], dtype=np.float32)
+    if np.linalg.norm(clipped_end - clipped_start) < 1.0:
+        return None
+    return clipped_start, clipped_end
+
+
 def _sample_segment(start: np.ndarray, end: np.ndarray,
                     count: int) -> np.ndarray:
     ratios = np.linspace(0.05, 0.95, count, dtype=np.float32)
@@ -53,7 +85,9 @@ def _sample_segment(start: np.ndarray, end: np.ndarray,
 
 def score_lines(lines: np.ndarray, keypoints: list[list[float]],
                 distance_threshold: float = 8.0,
-                samples_per_segment: int = 40) -> dict:
+                samples_per_segment: int = 40,
+                image_width: int | None = None,
+                image_height: int | None = None) -> dict:
     points = np.asarray(keypoints, dtype=np.float32)
     if points.shape != (14, 2) or not np.isfinite(points).all():
         raise ValueError("Expected exactly 14 finite 2D court keypoints")
@@ -66,6 +100,14 @@ def score_lines(lines: np.ndarray, keypoints: list[list[float]],
     ground_truth_segments = [
         (points[first], points[second]) for first, second in COURT_SEGMENTS
     ]
+    original_ground_truth_count = len(ground_truth_segments)
+    if image_width is not None and image_height is not None:
+        ground_truth_segments = [
+            clipped for start, end in ground_truth_segments
+            if (clipped := _clip_segment_to_image(
+                start, end, image_width, image_height
+            )) is not None
+        ]
 
     gt_hits = 0
     gt_total = 0
@@ -105,6 +147,9 @@ def score_lines(lines: np.ndarray, keypoints: list[list[float]],
         "per_ground_truth_line_recall": per_line_recall,
         "detected_line_count": int(len(predicted_segments)),
         "ground_truth_line_count": len(ground_truth_segments),
+        "offscreen_or_degenerate_ground_truth_lines": (
+            original_ground_truth_count - len(ground_truth_segments)
+        ),
     }
 
 
@@ -139,6 +184,8 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
             record["court_points"],
             distance_threshold=distance_threshold,
             samples_per_segment=samples_per_segment,
+            image_width=image.shape[1],
+            image_height=image.shape[0],
         )
         frame_scores.append({
             "frame_id": record["frame_id"],
