@@ -12,9 +12,11 @@ import csv
 import json
 import random
 import shutil
-import urllib.error
-import urllib.request
+import time
 import zipfile
+import posixpath
+import urllib.parse
+from ftplib import FTP, all_errors
 from pathlib import Path, PurePosixPath
 
 DOCUMENT_TYPES = [
@@ -136,10 +138,31 @@ def download_and_prepare(output_root: str | Path, document_ids: list[str] | None
     for document_id in document_ids:
         archive_path = output_root.parent / f"{document_id}.zip"
         url = f"{FTP_ROOT}/{document_id}.zip"
+        parsed = urllib.parse.urlsplit(url)
+        remote_directory, remote_filename = posixpath.split(parsed.path)
+        ftp = FTP()
         try:
-            urllib.request.urlretrieve(url, archive_path)
-        except (urllib.error.URLError, TimeoutError) as error:
-            raise RuntimeError(f"Could not download MIDV-500 archive {url}: {error}") from error
+            ftp.connect(parsed.hostname, parsed.port or 21, timeout=180)
+            ftp.login()
+            ftp.set_pasv(True)
+            ftp.cwd(remote_directory)
+            with archive_path.open("wb") as destination:
+                ftp.retrbinary(
+                    f"RETR {remote_filename}",
+                    destination.write,
+                    blocksize=1024 * 1024,
+                )
+        except (all_errors, OSError) as error:
+            archive_path.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"Could not download MIDV-500 archive {url}: {error}"
+            ) from error
+        finally:
+            try:
+                ftp.quit()
+            except all_errors:
+                ftp.close()
+        time.sleep(0.25)
 
         total_extracted += extract_document_archive(
             archive_path, output_root, document_id
