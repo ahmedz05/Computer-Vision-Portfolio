@@ -37,6 +37,8 @@ outputs/
 *.weights
 
 # Datasets - do not upload large datasets
+**/data/
+**/assets/dataset/images/
 datasets/
 data/raw/
 data/external/
