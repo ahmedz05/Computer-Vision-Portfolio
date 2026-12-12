@@ -202,3 +202,12 @@ python .\07-smart-parking-counter\scripts\evaluate_pklot.py --dataset-root "D:\\
 The evaluator builds a composite empty reference for each parking-lot camera using only vacant parking-space crops from training dates. It then runs the existing pixel-difference classifier on held-out test dates and reports accuracy, occupied precision/recall/F1, empty specificity, and a confusion matrix overall and per lot.
 
 This is a baseline evaluation, not a learned model. It is intentionally explicit about the composite-reference method because PKLot does not supply a single empty reference image aligned to every test frame.
+
+
+### Automated PKLot real-data benchmark
+
+The branch includes a streaming subset downloader at `scripts/download_pklot_subset.py`. It reads the official archive without saving the full compressed archive, extracts a bounded number of capture dates per parking lot, and keeps original JPG/XML pairs outside Git.
+
+The GitHub Actions workflow `.github/workflows/pklot-real-data.yml` runs the downloader, creates date-grouped manifests, evaluates the existing empty-reference baseline on held-out dates, and uploads a dataset card plus aggregate metrics as a workflow artifact.
+
+A completed workflow and inspected metrics are required before claiming a real-data result. PKLot is from Brazilian university parking lots and does not validate Cairo deployment performance.
