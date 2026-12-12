@@ -75,8 +75,15 @@ def extract_document_archive(archive_path: str | Path, output_root: str | Path,
                 continue
             if "images" in parts and suffix not in {".tif", ".tiff"}:
                 continue
-            if parts[0] == document_id:
-                parts = parts[1:]
+            # Provider ZIPs may include the full FTP directory prefix
+            # (for example smartengines.com/midv-500/dataset/<document>/...).
+            # Strip everything through the selected document directory so the
+            # extracted layout is always <output>/<document>/{images,ground_truth}.
+            if document_id in parts:
+                document_index = parts.index(document_id)
+                parts = parts[document_index + 1:]
+                if not parts:
+                    continue
             target = document_root.joinpath(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(member) as source, target.open("wb") as destination:
