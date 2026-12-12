@@ -10,6 +10,7 @@ on:
       - "phase-4/real-data-validation"
     paths:
       - "08-fruit-produce-sizer/inspect_pfujisize.py"
+      - "08-fruit-produce-sizer/evaluate_pfujisize.py"
       - ".github/workflows/pfuji-size-inventory.yml"
   workflow_dispatch:
 
@@ -43,13 +44,24 @@ jobs:
             --root data/pfuji \
             --output outputs/pfuji_inventory.json
 
-      - name: Upload metadata and licence only
+      - name: Install numerical evaluation dependency
+        run: python -m pip install numpy
+
+      - name: Evaluate 3D diameter estimators on held-out apple specimens
+        run: |
+          python 08-fruit-produce-sizer/evaluate_pfujisize.py \
+            --root data/pfuji \
+            --output outputs/pfuji_evaluation.json
+
+      - name: Upload metadata, evaluation, and licence only
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pfuji-size-schema-inventory
           path: |
             outputs/pfuji_inventory.json
+            outputs/pfuji_evaluation.json
+            outputs/PFUJI_DATASET_CARD.json
             data/pfuji/LICENSE.txt
             data/pfuji/readme.txt
             data/pfuji/4-apples_GT_diameter_and_centre.txt
