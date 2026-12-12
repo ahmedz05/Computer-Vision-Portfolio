@@ -1,0 +1,190 @@
+
+# Arabic OCR Character & Word Classifier
+
+A deep-learning computer vision project for recognizing Arabic handwritten words from image inputs.
+
+The system uses a Convolutional Recurrent Neural Network (CRNN) with Connectionist Temporal Classification (CTC) decoding to recognize sequences of Arabic characters without requiring explicit character-by-character segmentation.
+
+## Overview
+
+Arabic handwriting presents unique OCR challenges because letters can connect, change shape according to their position, and contain dots and diacritics.
+
+Rather than treating every character as an independent image, this project learns to recognize complete word-image sequences.
+
+## Architecture
+
+The recognition pipeline consists of:
+
+1. Grayscale image preprocessing and normalization.
+2. CNN-based visual feature extraction.
+3. Right-to-left feature sequence processing.
+4. Bidirectional LSTM sequence modeling.
+5. CTC-based character sequence decoding.
+6. Arabic text reconstruction.
+
+### Model components
+
+- Convolutional layers
+- Batch normalization
+- ReLU activation
+- Max pooling
+- Bidirectional LSTM
+- Fully connected classification layer
+- CTC loss
+- Greedy CTC decoding
+
+## Technology
+
+- Python
+- PyTorch
+- Pillow
+- NumPy
+- Pytest
+
+## Project Structure
+
+```text
+14-arabic-ocr-classifier/
+├── assets/dataset/
+├── crop_ocr/
+├── models/
+├── outputs/
+├── notebooks/
+├── tests/
+├── train.py
+├── predict.py
+├── requirements.txt
+└── README.md
+```
+
+## Installation
+
+From the portfolio repository root:
+
+```powershell
+python -m pip install -r .\14-arabic-ocr-classifier\requirements.txt
+```
+
+## Dataset Format
+
+The dataset uses CSV annotation files with two columns:
+
+```csv
+image_path,text
+images/sample_001.png,مرحبا
+images/sample_002.png,السلام
+```
+
+Image paths are relative to the dataset directory.
+
+Expected structure:
+
+```text
+assets/
+└── dataset/
+    ├── images/
+    ├── train.csv
+    ├── val.csv
+    └── test.csv
+```
+
+Use genuine, correctly transcribed Arabic handwriting images. Keep writers or source documents separated between training, validation, and testing wherever possible to reduce data leakage.
+
+The dataset must have documented provenance, usage permissions, and licensing.
+
+## Training
+
+From the portfolio repository root:
+
+```powershell
+python .\14-arabic-ocr-classifier\train.py `
+    --data-dir assets/dataset `
+    --epochs 20 `
+    --batch-size 16 `
+    --device auto
+```
+
+The training process saves:
+
+- `outputs/best_model.pt`
+- `outputs/training_history.json`
+
+## Prediction
+
+Single image:
+
+```powershell
+python .\14-arabic-ocr-classifier\predict.py `
+    --input assets/dataset/images/sample_001.png `
+    --checkpoint outputs/best_model.pt `
+    --device auto
+```
+
+Directory:
+
+```powershell
+python .\14-arabic-ocr-classifier\predict.py `
+    --input assets/dataset/images `
+    --checkpoint outputs/best_model.pt
+```
+
+Prediction results are saved to `outputs/predictions.json`.
+
+## Evaluation
+
+The evaluation module supports:
+
+- Character Error Rate (CER)
+- Word Error Rate (WER)
+- Exact transcription match accuracy
+
+Lower CER and WER indicate better recognition performance.
+
+The test dataset must remain separate from the training process.
+
+## Testing
+
+Run Project 14 tests:
+
+```powershell
+python -m pytest .\14-arabic-ocr-classifier\tests -v
+```
+
+Run the complete portfolio suite:
+
+```powershell
+python -m pytest -v
+```
+
+Synthetic test images validate implementation behavior, not real OCR accuracy.
+
+## Limitations
+
+- Model quality depends on dataset size and transcription accuracy.
+- Unseen characters cannot be recognized.
+- Diacritics require sufficient representation in training data.
+- The current decoder uses greedy CTC decoding.
+- Complex layouts, tables, and multi-line document structure are outside the current scope.
+- Real-world recognition performance has not been established until training and testing on a genuine dataset.
+
+## Future Development
+
+- Arabic handwriting dataset integration.
+- Language-model-assisted decoding.
+- Beam search decoding.
+- Diacritic recognition.
+- Multi-line document recognition.
+- Writer-independent evaluation.
+- Explainability and error analysis.
+- Deployment interface.
+
+## Author
+
+Ahmed Zahran
+Computer Engineering Student | Software Developer
+
+GitHub: https://github.com/ahmedz05
+
+## Disclaimer
+
+This is an experimental OCR system. Recognition results should be reviewed, especially for official, legal, or educational documents.

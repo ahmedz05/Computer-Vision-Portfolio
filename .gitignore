@@ -1,0 +1,46 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Generated images and outputs
+outputs/
+**/outputs/*
+*.log
+
+# Model weights and checkpoints
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+*.tflite
+*.weights
+
+# Datasets - do not upload large datasets
+datasets/
+data/raw/
+data/external/
+
+# OS
+.DS_Store
+Thumbs.db

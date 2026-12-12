@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+*.py[cod]
+outputs/*
+!outputs/.gitkeep
+models/*
+!models/.gitkeep
