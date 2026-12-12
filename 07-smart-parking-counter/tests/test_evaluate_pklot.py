@@ -40,11 +40,14 @@ def test_build_empty_reference_uses_vacant_training_crop_only(tmp_path):
     assert np.array_equal(reference[20, 20], empty[20, 20])
 
 
-def test_build_empty_reference_rejects_space_without_vacant_training_sample(tmp_path):
+def test_build_empty_reference_reports_spaces_without_vacant_training_sample(tmp_path):
     image = np.full((64, 64, 3), 100, dtype=np.uint8)
     _write_image(tmp_path / "occupied.jpg", image)
-    with pytest.raises(ValueError, match="No vacant training example"):
-        build_empty_reference([_record("occupied.jpg", "train", 1)], tmp_path)
+    reference, selected = build_empty_reference(
+        [_record("occupied.jpg", "train", 1)], tmp_path, return_selected=True
+    )
+    assert reference.shape == image.shape
+    assert selected == set()
 
 
 def test_evaluate_records_reports_binary_metrics(tmp_path):
