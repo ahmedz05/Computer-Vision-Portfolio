@@ -57,6 +57,7 @@ def test_prepare_saqr_preserves_writer_splits_and_omits_demographics(tmp_path):
     assert set(train_rows[0]) == {"image_path", "text"}
     assert "writer-a" not in str(card)
     assert "0boys" not in str(card)
+    assert (tmp_path / "saqr/val.csv").is_file()
     assert (tmp_path / "saqr/images/train_00000.png").is_file()
 
 
