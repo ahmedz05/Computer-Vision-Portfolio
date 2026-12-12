@@ -33,3 +33,19 @@ def test_tennis_keypoint_line_support_perfect_prediction():
     assert metrics["ground_truth_line_recall"] == pytest.approx(1.0)
     assert metrics["predicted_line_precision"] == pytest.approx(1.0)
     assert metrics["line_support_f1"] == pytest.approx(1.0)
+
+
+
+def test_tennis_ground_truth_segment_is_clipped_to_visible_frame():
+    from evaluate_tennis_court import _clip_segment_to_image
+    import numpy as np
+
+    clipped = _clip_segment_to_image(
+        np.array([-20.0, 10.0]),
+        np.array([120.0, 10.0]),
+        width=100,
+        height=80,
+    )
+    assert clipped is not None
+    assert clipped[0].tolist() == pytest.approx([0.0, 10.0])
+    assert clipped[1].tolist() == pytest.approx([99.0, 10.0])
