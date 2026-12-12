@@ -85,3 +85,16 @@ def test_build_manifest_indexes_real_image_xml_pairs_and_writes_card(tmp_path):
     assert card["image_count"] == 6
     assert card["split_image_counts"]["train"] > 0
     assert card["split_space_class_counts"]["train"]
+
+
+
+def test_parse_annotation_preserves_missing_occupancy_as_unknown(tmp_path):
+    xml = tmp_path / "unknown.xml"
+    xml.write_text(
+        '<parking id="UFPR04"><space id="9"><contour>'
+        '<point x="1" y="2"/><point x="8" y="2"/><point x="8" y="9"/>'
+        '</contour></space></parking>',
+        encoding="utf-8",
+    )
+    result = parse_annotation(xml, 20, 20)
+    assert result["spaces"][0]["occupied"] is None
