@@ -80,3 +80,20 @@ python -c "from src.panorama import stitch_files; stitch_files('assets/campus_le
 ## Project Status
 
 Implementation and automated synthetic-image tests are present. Real-world evaluation with campus photographs is a separate validation step.
+
+
+## HPatches real-image homography benchmark
+
+The branch includes an acquisition adapter for the [HPatches full image sequences](https://github.com/hpatches/hpatches-dataset), a 1.3 GB archive with 116 illumination/viewpoint scenes, six images per scene, and five ground-truth homographies per scene. The adapter selects a balanced subset of scenes, preserves all five pairs from each scene in one split, and creates the existing pair-manifest format.
+
+Download a 50-scene subset, prepare scene-disjoint manifests, and evaluate the existing SIFT/ORB + RANSAC homography estimator:
+
+```powershell
+python .\03-landmark-campus-panorama\prepare_hpatches.py --output .\03-landmark-campus-panorama\data\hpatches --max-sequences 50
+python .\03-landmark-campus-panorama\prepare_pairs.py --annotations .\03-landmark-campus-panorama\data\hpatches\pairs.csv --root .\03-landmark-campus-panorama\data\hpatches --output .\outputs\hpatches_manifest
+python .\03-landmark-campus-panorama\evaluate_hpatches.py --manifest .\outputs\hpatches_manifest\test.jsonl --root .\03-landmark-campus-panorama\data\hpatches --output .\outputs\hpatches_evaluation.json
+```
+
+The evaluator compares the estimated target-to-reference homography with the inverse of the provider's reference-to-target ground truth and reports corner reprojection error, estimation success, and RANSAC inlier ratio.
+
+**Limitations:** this evaluates matching and homography geometry, not seam quality or panorama aesthetics. HPatches scenes are planar-dominant and are not Egyptian campus imagery. The dataset repository is MIT-licensed, but the underlying photographs originate from multiple sources and retain their source-specific rights; downloaded images are not committed or redistributed.
