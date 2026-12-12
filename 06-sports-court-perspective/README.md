@@ -18,7 +18,7 @@ A classical computer-vision application that detects visible sports-court markin
 ## Project Structure
 
 ```text
-06-sports-court-tactical-view/
+06-sports-court-perspective/
 ├── README.md
 ├── assets/
 ├── outputs/
@@ -51,13 +51,13 @@ A classical computer-vision application that detects visible sports-court markin
 
 ## Usage
 
-Run commands from the repository root.
+Change into the project directory before running the Python example:
 
-```python
-import numpy as np
-
-from src.court_detector import analyze_court
+```powershell
+cd .\06-sports-court-perspective
 ```
+
+Then run the example below from that directory:
 
 Example:
 
@@ -136,5 +136,5 @@ python -m pytest -v
 Project-specific tests:
 
 ```powershell
-python -m pytest 06-sports-court-tactical-view/tests -v
+python -m pytest 06-sports-court-perspective/tests -v
 ```
