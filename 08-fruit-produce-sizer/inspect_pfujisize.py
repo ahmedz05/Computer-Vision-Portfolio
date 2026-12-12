@@ -54,14 +54,20 @@ def inspect(dataset_root: str | Path) -> dict:
         )
         pointcloud_files = [
             name for name in names
-            if PurePosixPath(name).suffix.lower() in {".ply", ".pcd", ".xyz", ".las", ".laz"}
+            if PurePosixPath(name).suffix.lower() in {
+                ".ply", ".pcd", ".xyz", ".las", ".laz", ".txt", ".csv",
+                ".npy", ".bin", ".obj", ".asc", ".gz", ".zip"
+            }
         ]
-        if not pointcloud_files:
-            raise ValueError("No supported point-cloud files found in PFuji archive")
-        first_pointcloud = pointcloud_files[0]
-        with archive.open(first_pointcloud) as handle:
-            header = handle.read(8192).decode("ascii", errors="replace")
-        header = header.split("end_header", 1)[0] + "end_header"
+        first_pointcloud = pointcloud_files[0] if pointcloud_files else (
+            names[0] if names else None
+        )
+        header = ""
+        if first_pointcloud:
+            with archive.open(first_pointcloud) as handle:
+                header = handle.read(8192).decode("ascii", errors="replace")
+            if "end_header" in header:
+                header = header.split("end_header", 1)[0] + "end_header"
 
     gt_text = (root / "4-apples_GT_diameter_and_centre.txt").read_text(
         encoding="utf-8", errors="replace"
@@ -78,6 +84,9 @@ def inspect(dataset_root: str | Path) -> dict:
         "pointcloud_archive": {
             "file_count": len(names),
             "pointcloud_count": len(pointcloud_files),
+            "total_uncompressed_bytes": sum(
+                info.file_size for info in archive.infolist()
+            ),
             "extension_counts": dict(extensions),
             "top_level_counts": dict(top_level),
             "sample_paths": names[:60],
