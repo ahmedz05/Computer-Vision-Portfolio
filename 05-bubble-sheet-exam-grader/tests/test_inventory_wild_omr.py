@@ -1,7 +1,9 @@
 import json
+import sys
 from pathlib import Path
 
-from scripts.inventory_wild_omr import inventory
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from inventory_wild_omr import inventory
 
 
 def test_inventory_reports_images_csv_columns_and_json_keys(tmp_path):
