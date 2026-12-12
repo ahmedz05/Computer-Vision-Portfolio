@@ -361,3 +361,8 @@ python .\13-egyptian-crop-leaf-disease-classifier\run_plantdoc_benchmark.py --ma
 The benchmark report, confusion matrix, and training history are saved under `outputs/plantdoc`. Raw images remain in the ignored `data/plantdoc` folder and are not committed to Git.
 
 **Rights and domain limitations:** the curated mirror declares CC BY 4.0, but PlantDoc images were web-scraped and the mirror's declaration does not independently resolve image-level copyright for every sample. Do not redistribute the downloaded images. PlantDoc is a field-condition benchmark, not an Egyptian dataset; it cannot establish Egyptian crop or local disease performance.
+
+
+### First PlantDoc run
+
+The initial 3-epoch CPU baseline scored 9.7% accuracy and 5.4% macro-F1 on the preserved provider test split. This is not a useful final classifier. A longer rerun now uses 15 epochs, 224px inputs, class-weighted cross-entropy, and early stopping. One upstream class has only two training images and no provider test examples; that limitation is recorded in the dataset card.
