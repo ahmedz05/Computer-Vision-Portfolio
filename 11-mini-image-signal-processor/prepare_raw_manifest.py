@@ -29,7 +29,7 @@ def prepare(csv_path,root,out):
  if not rows:raise ValueError("No RAW records")
  if any(len(v)>1 for v in groups.values()):raise ValueError("Scene leakage across splits")
  out=Path(out);out.mkdir(parents=True,exist_ok=True)
- (out/"raw_manifest.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows),encoding="utf-8")
+ (out/"raw_manifest.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
  card={"source":"User-provided licensed RAW captures","records":len(rows),"scenes":len(groups),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"Record camera model, sensor bit depth, color filter array, white-balance metadata, and license in the capture log. A Bayer mosaic must not be treated as an ordinary grayscale photograph."}
  (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
