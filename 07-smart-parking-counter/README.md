@@ -211,3 +211,12 @@ The branch includes a streaming subset downloader at `scripts/download_pklot_sub
 The GitHub Actions workflow `.github/workflows/pklot-real-data.yml` runs the downloader, creates date-grouped manifests, evaluates the existing empty-reference baseline on held-out dates, and uploads a dataset card plus aggregate metrics as a workflow artifact.
 
 A completed workflow and inspected metrics are required before claiming a real-data result. PKLot is from Brazilian university parking lots and does not validate Cairo deployment performance.
+
+
+### PKLot held-out-date benchmark
+
+The branch includes a streaming PKLot subset downloader, XML annotation parser, date-grouped manifests, and a real-data evaluation workflow. Unknown occupancy annotations are retained as unknown and excluded from binary metrics; they are never treated as vacant.
+
+The first default-threshold run evaluated 23,317 test space observations and scored 37.0% accuracy, 44.6% occupied-class F1, 100% occupied recall, and 15.6% empty-space specificity. This baseline overpredicts occupied spaces. The updated workflow tunes pixel and occupancy thresholds on validation dates only, then evaluates the untouched test dates with the selected thresholds.
+
+PKLot is from Brazilian university parking lots. It is useful for validating the general occupancy pipeline, but it does not establish performance in Cairo or under local camera/weather conditions.
