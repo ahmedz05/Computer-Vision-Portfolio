@@ -79,7 +79,7 @@ def prepare_manifests(dataset_root: str | Path, output_dir: str | Path) -> dict:
     for split, records in manifests.items():
         target = output / f"{split}.jsonl"
         target.write_text(
-            "".join(json.dumps(record) + "\\n" for record in records),
+            "".join(json.dumps(record) + "\n" for record in records),
             encoding="utf-8",
         )
 
