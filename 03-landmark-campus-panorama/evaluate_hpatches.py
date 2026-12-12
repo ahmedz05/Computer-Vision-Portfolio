@@ -31,6 +31,8 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
     errors_px = []
     errors_normalized = []
     inlier_ratios = []
+    quality_errors_px = []
+    quality_errors_normalized = []
     outcomes = []
 
     for record in records:
@@ -69,18 +71,26 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
             )
             error_px = float(np.mean(corner_distances))
             diagonal = math.hypot(width1, height1)
+            normalized_error = error_px / max(diagonal, 1.0)
+            inlier_count = int(np.asarray(inlier_mask).sum())
+            inlier_ratio = float(np.asarray(inlier_mask).mean())
+            quality_accepted = inlier_count >= 8 and inlier_ratio >= 0.35
             errors_px.append(error_px)
-            errors_normalized.append(error_px / max(diagonal, 1.0))
-            inlier_ratios.append(float(np.asarray(inlier_mask).mean()))
+            errors_normalized.append(normalized_error)
+            inlier_ratios.append(inlier_ratio)
+            if quality_accepted:
+                quality_errors_px.append(error_px)
+                quality_errors_normalized.append(normalized_error)
             outcomes.append({
                 "pair_id": record["pair_id"],
                 "scene_id": record["scene_id"],
                 "estimated": True,
                 "good_matches": len(matches),
-                "inliers": int(np.asarray(inlier_mask).sum()),
-                "inlier_ratio": float(np.asarray(inlier_mask).mean()),
+                "inliers": inlier_count,
+                "inlier_ratio": inlier_ratio,
+                "quality_accepted": quality_accepted,
                 "mean_corner_error_px": error_px,
-                "normalized_corner_error": error_px / max(diagonal, 1.0),
+                "normalized_corner_error": normalized_error,
             })
         except (ValueError, np.linalg.LinAlgError, cv2.error) as error:
             outcomes.append({
@@ -106,6 +116,25 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
             sum(value < 0.01 for value in errors_normalized) / max(estimated, 1)
         ),
         "mean_ransac_inlier_ratio": float(np.mean(inlier_ratios)) if inlier_ratios else None,
+        "quality_gate": {
+            "minimum_inliers": 8,
+            "minimum_inlier_ratio": 0.35,
+            "accepted_pairs": len(quality_errors_px),
+            "acceptance_rate": len(quality_errors_px) / max(estimated, 1),
+            "mean_corner_reprojection_error_px": (
+                float(np.mean(quality_errors_px)) if quality_errors_px else None
+            ),
+            "median_corner_reprojection_error_px": (
+                float(np.median(quality_errors_px)) if quality_errors_px else None
+            ),
+            "p90_corner_reprojection_error_px": (
+                float(np.percentile(quality_errors_px, 90)) if quality_errors_px else None
+            ),
+            "fraction_with_error_below_1pct_image_diagonal": (
+                sum(value < 0.01 for value in quality_errors_normalized)
+                / max(len(quality_errors_normalized), 1)
+            ),
+        },
         "homography_direction": "target image to reference image; ground truth is inverted from H_1_X",
         "per_pair": outcomes,
         "limitations": [
@@ -135,6 +164,7 @@ def main() -> None:
         "median_corner_reprojection_error_px": report["median_corner_reprojection_error_px"],
         "mean_normalized_corner_error": report["mean_normalized_corner_error"],
         "mean_ransac_inlier_ratio": report["mean_ransac_inlier_ratio"],
+        "quality_gate": report["quality_gate"],
     }, indent=2))
 
 
