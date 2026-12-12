@@ -74,18 +74,46 @@ def inspect_archive(url: str = DATASET_URL) -> dict:
             "content_length_bytes": int(content_length) if content_length else None,
             **summarize_names(names),
         }
-        samples = {}
-        for name in report["text_files"]:
-            info = archive.getinfo(name)
-            if info.file_size > 2_000_000:
-                continue
-            try:
-                samples[name] = archive.read(name).decode("utf-8", errors="replace")[:12000]
-            except Exception as error:
-                samples[name] = f"Could not read text member: {error}"
-            if len(samples) >= 10:
-                break
-        report["text_samples"] = samples
+        train_records = json.loads(archive.read("data/data_train.json"))
+        validation_records = json.loads(archive.read("data/data_val.json"))
+
+        def video_id(record):
+            return record["id"].rsplit("_", 1)[0]
+
+        train_videos = {video_id(record) for record in train_records}
+        validation_videos = {video_id(record) for record in validation_records}
+        overlap_videos = sorted(train_videos & validation_videos)
+        all_records = train_records + validation_records
+        video_frame_counts = Counter(video_id(record) for record in all_records)
+        keypoint_counts = Counter(len(record.get("kps", [])) for record in all_records)
+        coordinates = [
+            point
+            for record in all_records
+            for point in record.get("kps", [])
+            if isinstance(point, list) and len(point) == 2
+        ]
+
+        report.update({
+            "train_record_count": len(train_records),
+            "validation_record_count": len(validation_records),
+            "unique_video_ids": len(video_frame_counts),
+            "train_unique_video_ids": len(train_videos),
+            "validation_unique_video_ids": len(validation_videos),
+            "video_ids_present_in_both_provider_splits": len(overlap_videos),
+            "overlap_video_id_sample": overlap_videos[:20],
+            "frames_per_video_min": min(video_frame_counts.values()),
+            "frames_per_video_median": sorted(video_frame_counts.values())[len(video_frame_counts) // 2],
+            "frames_per_video_max": max(video_frame_counts.values()),
+            "keypoint_count_distribution": dict(keypoint_counts),
+            "keypoint_coordinate_bounds": {
+                "min_x": min(point[0] for point in coordinates),
+                "max_x": max(point[0] for point in coordinates),
+                "min_y": min(point[1] for point in coordinates),
+                "max_y": max(point[1] for point in coordinates),
+            },
+            "sample_train_annotation": train_records[0],
+            "sample_validation_annotation": validation_records[0],
+        })
         return report
 
 
