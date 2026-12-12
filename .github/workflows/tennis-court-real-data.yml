@@ -11,6 +11,7 @@ on:
     paths:
       - "06-sports-court-perspective/prepare_tennis_subset.py"
       - "06-sports-court-perspective/evaluate_tennis_court.py"
+      - "06-sports-court-perspective/tune_tennis_hough.py"
       - "06-sports-court-perspective/prepare_court_manifest.py"
       - "06-sports-court-perspective/src/**"
       - ".github/workflows/tennis-court-real-data.yml"
@@ -51,12 +52,20 @@ jobs:
             --root 06-sports-court-perspective/data/tennis_subset \
             --output outputs/tennis_court_manifest
 
-      - name: Evaluate existing Hough detector on held-out source videos
+      - name: Tune Hough parameters on validation videos only
+        run: |
+          python 06-sports-court-perspective/tune_tennis_hough.py \
+            --manifest outputs/tennis_court_manifest/court_frames.jsonl \
+            --root 06-sports-court-perspective/data/tennis_subset \
+            --output outputs/tennis_hough_config.json
+
+      - name: Evaluate tuned Hough detector on untouched test videos
         run: |
           python 06-sports-court-perspective/evaluate_tennis_court.py \
             --manifest outputs/tennis_court_manifest/court_frames.jsonl \
             --root 06-sports-court-perspective/data/tennis_subset \
             --split test \
+            --config outputs/tennis_hough_config.json \
             --output outputs/tennis_court_evaluation.json
 
       - name: Upload dataset card and aggregate line metrics only
@@ -67,6 +76,7 @@ jobs:
           path: |
             06-sports-court-perspective/data/tennis_subset/DATASET_CARD.json
             outputs/tennis_court_manifest/**
+            outputs/tennis_hough_config.json
             outputs/tennis_court_evaluation.json
           if-no-files-found: warn
           retention-days: 30
