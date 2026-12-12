@@ -136,13 +136,8 @@ def download_and_prepare(output_root: str | Path, document_ids: list[str] | None
     for document_id in document_ids:
         archive_path = output_root.parent / f"{document_id}.zip"
         url = f"{FTP_ROOT}/{document_id}.zip"
-        request = urllib.request.Request(
-            url, headers={"User-Agent": "ComputerVisionPortfolio/1.0"}
-        )
         try:
-            with urllib.request.urlopen(request, timeout=180) as response:
-                with archive_path.open("wb") as destination:
-                    shutil.copyfileobj(response, destination)
+            urllib.request.urlretrieve(url, archive_path)
         except (urllib.error.URLError, TimeoutError) as error:
             raise RuntimeError(f"Could not download MIDV-500 archive {url}: {error}") from error
 
