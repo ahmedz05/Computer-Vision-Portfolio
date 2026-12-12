@@ -1,0 +1,63 @@
+name: PKLot Real-Data Benchmark
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "07-smart-parking-counter/scripts/download_pklot_subset.py"
+      - "07-smart-parking-counter/scripts/prepare_pklot.py"
+      - "07-smart-parking-counter/scripts/evaluate_pklot.py"
+      - "07-smart-parking-counter/src/**"
+      - ".github/workflows/pklot-real-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pklot-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal benchmark dependencies
+        run: python -m pip install --upgrade pip numpy opencv-python-headless
+
+      - name: Stream a real PKLot subset
+        run: |
+          python 07-smart-parking-counter/scripts/download_pklot_subset.py \
+            --output data/pklot_subset \
+            --max-dates-per-lot 5
+
+      - name: Prepare leakage-aware manifests
+        run: |
+          python 07-smart-parking-counter/scripts/prepare_pklot.py \
+            --dataset-root data/pklot_subset \
+            --output-dir outputs/pklot_manifest
+
+      - name: Evaluate existing parking counter on held-out dates
+        run: |
+          python 07-smart-parking-counter/scripts/evaluate_pklot.py \
+            --dataset-root data/pklot_subset \
+            --manifest outputs/pklot_manifest/manifest.jsonl \
+            --output outputs/pklot_evaluation.json
+
+      - name: Upload dataset card and evaluation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pklot-real-data-evaluation
+          path: |
+            data/pklot_subset/ACQUISITION_CARD.json
+            outputs/pklot_manifest/**
+            outputs/pklot_evaluation.json
+          if-no-files-found: warn
+          retention-days: 30
