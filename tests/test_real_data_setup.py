@@ -12,7 +12,7 @@ def test_data_setup_registers_all_18_projects():
 
 def test_data_setup_only_marks_implemented_downloaders():
     assert set(DOWNLOADERS).issubset(PROJECTS)
-    assert {"02", "07", "10", "12", "17", "18"} == set(DOWNLOADERS)
+    assert {"02", "04", "07", "08", "10", "12", "17", "18"} == set(DOWNLOADERS)
 
 
 def test_safe_zip_extraction_rejects_path_traversal(tmp_path):
