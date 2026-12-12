@@ -21,7 +21,7 @@ def tune(records: list[dict], dataset_root: str | Path) -> dict:
                 dataset_root,
                 pixel_threshold=pixel_threshold,
                 occupancy_threshold=occupancy_threshold,
-                evaluation_split="val",
+                evaluation_split="validation",
             )
             metrics = report["overall"]
             score = (
@@ -45,7 +45,7 @@ def tune(records: list[dict], dataset_root: str | Path) -> dict:
     )
     return {
         "dataset": "PKLot",
-        "selection_split": "val",
+        "selection_split": "validation",
         "objective": "0.5 * occupied F1 + 0.5 * balanced accuracy",
         "pixel_threshold": best["pixel_threshold"],
         "occupancy_threshold": best["occupancy_threshold"],
