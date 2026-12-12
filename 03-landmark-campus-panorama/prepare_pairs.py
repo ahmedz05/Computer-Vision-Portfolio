@@ -30,7 +30,7 @@ def prepare(csv_path,root,out):
     if not rows:raise ValueError("No pairs provided")
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     for s in ("train","val","test"):
-        (out/f"{s}.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows if x["split"]==s),encoding="utf-8")
+        (out/f"{s}.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows if x["split"]==s),encoding="utf-8")
     card={"source":"User-curated overlapping image pairs","pairs":len(rows),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"Landmark retrieval datasets are not automatically panorama-pair ground truth. Capture or annotate overlapping pairs and homographies separately."}
     (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
