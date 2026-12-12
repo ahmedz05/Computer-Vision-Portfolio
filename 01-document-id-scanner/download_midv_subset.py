@@ -152,7 +152,7 @@ def download_and_prepare(output_root: str | Path, document_ids: list[str] | None
                     destination.write,
                     blocksize=1024 * 1024,
                 )
-        except (all_errors, OSError) as error:
+        except all_errors + (OSError,) as error:
             archive_path.unlink(missing_ok=True)
             raise RuntimeError(
                 f"Could not download MIDV-500 archive {url}: {error}"
