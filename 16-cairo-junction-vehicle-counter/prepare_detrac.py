@@ -97,7 +97,7 @@ def prepare_detrac(dataset_root: str | Path, output_dir: str | Path) -> dict:
         all_sequences[f"__{split}_frames"] = len(rows)
         output.mkdir(parents=True, exist_ok=True)
         (output / f"{split}.jsonl").write_text(
-            "".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8"
+            "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
         )
 
     card = {
