@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 
 import torch
@@ -14,8 +15,8 @@ from crop_disease.prediction import load_checkpoint
 from crop_disease.training_engine import TrainingConfig, train_model
 
 
-def run(manifest_path: Path, output_dir: Path, epochs: int = 3,
-        batch_size: int = 32, image_size: int = 128,
+def run(manifest_path: Path, output_dir: Path, epochs: int = 15,
+        batch_size: int = 32, image_size: int = 224,
         device: str = "cpu", seed: int = 42) -> dict:
     torch.set_num_threads(2)
     loaders, class_to_idx = create_dataloaders(
@@ -25,11 +26,29 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 3,
         num_workers=0,
         seed=seed,
     )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    train_counts = Counter(
+        item["label"] for item in manifest["splits"]["train"]
+    )
+    ordered_labels = [
+        label for label, _ in sorted(class_to_idx.items(), key=lambda item: item[1])
+    ]
+    sample_count = sum(train_counts.values())
+    class_weights = torch.tensor(
+        [
+            sample_count / (len(ordered_labels) * max(train_counts[label], 1))
+            for label in ordered_labels
+        ],
+        dtype=torch.float32,
+    )
+    class_weights = class_weights / class_weights.mean()
+    criterion = torch.nn.CrossEntropyLoss(weight=class_weights)
+
     model = build_model(num_classes=len(class_to_idx))
     config = TrainingConfig(
         epochs=epochs,
         learning_rate=1e-3,
-        patience=max(1, min(2, epochs)),
+        patience=5,
         min_delta=1e-4,
     )
     trained = train_model(
@@ -39,6 +58,7 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 3,
         output_dir=output_dir,
         config=config,
         device=device,
+        criterion=criterion,
     )
     model, loaded_mapping = load_checkpoint(
         model=build_model(num_classes=len(class_to_idx)),
@@ -62,6 +82,8 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 3,
         "best_epoch": trained["best_epoch"],
         "best_validation_loss": trained["best_validation_loss"],
         "class_count": len(class_to_idx),
+        "class_weighted_training": True,
+        "training_epochs_requested": epochs,
         "train_samples": len(loaders["train"].dataset),
         "validation_samples": len(loaders["validation"].dataset),
         "test_samples": len(loaders["test"].dataset),
@@ -89,9 +111,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("outputs/plantdoc"))
-    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--epochs", type=int, default=15)
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--image-size", type=int, default=128)
+    parser.add_argument("--image-size", type=int, default=224)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
