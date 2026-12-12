@@ -2,3 +2,4 @@
 torch>=2.0
 torchvision>=0.15
 scikit-learn>=1.5
+remotezip>=0.12
