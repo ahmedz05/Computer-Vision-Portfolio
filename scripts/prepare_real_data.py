@@ -168,7 +168,21 @@ def prepare_pklot(project: Path, args) -> None:
         print("[large dataset] PKLot contains 12,417 high-resolution images. Re-run with --allow-large.")
         return
     archive = project / "data" / "PKLot.tar.gz"
-    download("http://www.inf.ufpr.br/vri/databases/PKLot.tar.gz", archive)
+    sources = [
+        "https://huggingface.co/datasets/teenygrad/pklot/resolve/main/PKLot.tar.gz?download=true",
+        "https://www.inf.ufpr.br/vri/databases/PKLot.tar.gz",
+    ]
+    if not archive.exists() or archive.stat().st_size == 0:
+        errors = []
+        for source in sources:
+            try:
+                download(source, archive)
+                break
+            except Exception as exc:
+                errors.append(f"{source}: {type(exc).__name__}: {exc}")
+                print(f"[warning] PKLot source failed; trying the next mirror. {exc}")
+        else:
+            raise RuntimeError("All PKLot sources failed:\\n" + "\\n".join(errors))
     print("[extract] PKLot archive (12,417 real parking-lot images; CC BY 4.0 per provider).")
     safe_extract_tar(archive, project / "data" / "PKLot")
 
