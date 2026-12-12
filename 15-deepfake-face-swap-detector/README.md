@@ -37,7 +37,7 @@ Prepare extracted frames or still images in this structure:
       frame_000001.jpg
 ```
 
-Each immediate subdirectory under `real/` or `fake/` must represent one complete original source video. The preparation script now splits these video folders as indivisible groups. It rejects flat class directories because random frame-level splitting would leak near-duplicate frames across train/validation/test. Each class needs at least three distinct source-video folders.
+Each immediate subdirectory under `real/` or `fake/` must represent a source-video ID. If a manipulated clip is derived from an original real video, use the **same source-video ID folder name** under both classes. The preparation script merges matching IDs across labels and assigns the combined group to exactly one split. It rejects flat class directories. Each class needs at least three distinct source-video IDs. If provider metadata identifies related clips under different names, normalize them to the same source ID before running the splitter.
 
 ```powershell
 python .\15-deepfake-face-swap-detector\prepare_dataset.py --dataset .\15-deepfake-face-swap-detector\data\deepfake_frames --output .\15-deepfake-face-swap-detector\data\manifests
