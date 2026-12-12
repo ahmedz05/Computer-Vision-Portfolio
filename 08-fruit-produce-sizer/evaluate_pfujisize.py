@@ -7,7 +7,7 @@ import io
 import json
 import random
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -78,6 +78,10 @@ def estimate_candidates(points_m: np.ndarray) -> dict[str, float]:
     points = np.asarray(points_m, dtype=np.float32).reshape(-1, 3)
     candidates = {}
 
+    centered = points - np.median(points, axis=0, keepdims=True)
+    _, _, axes = np.linalg.svd(centered, full_matrices=False)
+    projected = centered @ axes.T
+
     for low, high in EXTENT_QUANTILES:
         quantiles = np.quantile(points, [low, high], axis=0)
         extents = quantiles[1] - quantiles[0]
@@ -85,9 +89,6 @@ def estimate_candidates(points_m: np.ndarray) -> dict[str, float]:
         candidates[f"xy_mean_extent_{tag}"] = float(np.mean(extents[:2]) * 1000)
         candidates[f"xy_max_extent_{tag}"] = float(np.max(extents[:2]) * 1000)
 
-        centered = points - np.median(points, axis=0, keepdims=True)
-        _, _, axes = np.linalg.svd(centered, full_matrices=False)
-        projected = centered @ axes.T
         pca_quantiles = np.quantile(projected, [low, high], axis=0)
         pca_extents = np.sort(pca_quantiles[1] - pca_quantiles[0])
         candidates[f"pca_mean_smallest2_{tag}"] = float(
@@ -203,8 +204,8 @@ def evaluate(dataset_root: str | Path, output_path: str | Path,
             split: sum(value == split for value in split_map.values())
             for split in ("train", "val", "test")
         },
-        "source_group_counts": dict(CounterLike(
-            row["source_group"] for row in records
+        "source_group_counts": dict(Counter(
+            "_".join(row["apple_id"].split("_")[:2]) for row in records
         )),
         "point_cloud_coordinates": "XYZ in metres; RGB/normals columns ignored",
         "ground_truth": "Measured fruit diameter in millimetres",
@@ -249,12 +250,6 @@ def evaluate(dataset_root: str | Path, output_path: str | Path,
     card_path = output_path.with_name("PFUJI_DATASET_CARD.json")
     card_path.write_text(json.dumps(dataset_card, indent=2), encoding="utf-8")
     return report
-
-
-class CounterLike(dict):
-    def __init__(self, values):
-        from collections import Counter
-        super().__init__(Counter(values))
 
 
 def main() -> None:
