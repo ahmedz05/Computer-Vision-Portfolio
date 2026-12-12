@@ -56,11 +56,15 @@ def test_extract_subset_requires_three_dates(tmp_path):
 def test_extract_subset_rejects_unsafe_member_paths(tmp_path):
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        name = "PKLot/PKLot/UFPR04/Cloudy/2012-09-01/../../escape.jpg"
-        payload = b"bad"
+        name = "PKLot/PKLot/UFPR04/Cloudy/2012-09-01/frame.jpg"
+        payload = b"good"
         info = tarfile.TarInfo(name)
         info.size = len(payload)
         archive.addfile(info, io.BytesIO(payload))
+        name = "PKLot/PKLot/UFPR04/Cloudy/2012-09-01/../../escape.jpg"
+        info = tarfile.TarInfo(name)
+        info.size = len(b"bad")
+        archive.addfile(info, io.BytesIO(b"bad"))
         for day in ("2012-09-02", "2012-09-03"):
             name = f"PKLot/PKLot/UFPR04/Cloudy/{day}/frame.jpg"
             info = tarfile.TarInfo(name)
