@@ -20,6 +20,7 @@ def test_parse_sequence_preserves_vehicle_boxes_ids_and_sequence_split(tmp_path)
     rows = parse_sequence_xml(xml, "train")
     assert rows[0]["sequence_id"] == "MVI_0001"
     assert rows[0]["split"] == "train"
+    assert rows[0]["image"] == "DETRAC-Images/MVI_0001/img00001.jpg"
     assert rows[0]["vehicle_count"] == 2
     assert rows[0]["vehicles"][0]["bbox_xyxy"] == [10.0, 20.0, 40.0, 60.0]
     assert rows[0]["vehicles"][1]["class"] == "bus"
