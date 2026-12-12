@@ -212,3 +212,15 @@ def test_predict_batch_rejects_empty_list():
             ["healthy", "affected"],
             torch.device("cpu"),
         )
+
+
+def test_load_model_rejects_mismatched_checkpoint_class_order(tmp_path):
+    checkpoint = tmp_path / "model.pt"
+    create_checkpoint(checkpoint)
+
+    with pytest.raises(ValueError, match="class order"):
+        load_model(
+            checkpoint,
+            ["affected", "healthy"],
+            device="cpu",
+        )
