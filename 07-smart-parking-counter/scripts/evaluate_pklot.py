@@ -47,8 +47,14 @@ def _read_image(dataset_root: Path, relative_path: str) -> np.ndarray:
     return image
 
 
-def build_empty_reference(train_records: list[dict], dataset_root: Path) -> np.ndarray:
-    """Compose an empty reference from vacant training-date crops only."""
+def build_empty_reference(
+    train_records: list[dict], dataset_root: Path, *, return_selected: bool = False
+):
+    """Compose an empty reference from vacant training-date crops only.
+
+    When requested, also return the IDs for which a vacant training example
+    exists. Test spaces without such a reference are excluded, not fabricated.
+    """
     if not train_records:
         raise ValueError("At least one training record is required")
 
@@ -85,12 +91,8 @@ def build_empty_reference(train_records: list[dict], dataset_root: Path) -> np.n
         for record in train_records
         for space in record["spaces"]
     }
-    missing = sorted(expected_spaces - selected_spaces)
-    if missing:
-        raise ValueError(
-            "No vacant training example exists for parking spaces: "
-            + ", ".join(missing[:20])
-        )
+    if return_selected:
+        return reference, selected_spaces
     return reference
 
 
@@ -128,6 +130,7 @@ def evaluate_records(
 
     all_labels, all_predictions = [], []
     lot_reports = {}
+    excluded_spaces = 0
 
     for lot_id, lot_records in sorted(by_lot.items()):
         train_records = [r for r in lot_records if r["split"] == "train"]
@@ -135,14 +138,23 @@ def evaluate_records(
         if not train_records or not test_records:
             continue
 
-        reference = build_empty_reference(train_records, dataset_root)
+        reference, reference_space_ids = build_empty_reference(
+            train_records, dataset_root, return_selected=True
+        )
         labels, predictions = [], []
 
         for record in test_records:
             current = _read_image(dataset_root, record["image"])
+            eligible_truth = [
+                space for space in record["spaces"]
+                if str(space["id"]) in reference_space_ids
+            ]
+            excluded_spaces += len(record["spaces"]) - len(eligible_truth)
+            if not eligible_truth:
+                continue
             spaces = [
                 {"id": str(space["id"]), "polygon": space["polygon"]}
-                for space in record["spaces"]
+                for space in eligible_truth
             ]
             result = analyze_parking(
                 current,
@@ -153,7 +165,7 @@ def evaluate_records(
             )
             truth_by_id = {
                 str(space["id"]): int(space["occupied"])
-                for space in record["spaces"]
+                for space in eligible_truth
             }
             prediction_by_id = {
                 str(space["id"]): int(space["status"] == "occupied")
@@ -184,9 +196,11 @@ def evaluate_records(
         "occupancy_threshold": occupancy_threshold,
         "overall": _metrics(all_labels, all_predictions),
         "by_parking_lot": lot_reports,
+        "excluded_test_space_observations_without_vacant_training_reference": excluded_spaces,
         "limitations": [
             "PKLot images are from Brazilian university parking lots, not Cairo.",
             "The reference is a composite of real vacant training crops, not a single captured empty-lot frame.",
+            "Test space observations without any vacant training reference are excluded and counted in the report.",
             "Lighting and weather differences can cause false changes for this pixel-difference baseline.",
             "Date-level splitting reduces adjacent-frame leakage but does not test cross-camera generalization.",
             "These benchmark results do not establish deployment performance.",
