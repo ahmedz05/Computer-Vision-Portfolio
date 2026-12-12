@@ -190,3 +190,15 @@ python -m pytest .\07-smart-parking-counter\tests\test_prepare_pklot.py -v
 ### Evaluation status
 
 The preparation pipeline is code for indexing and validating real PKLot annotations. It does **not** train a model or claim real-data accuracy. The existing occupancy implementation compares a current image against an empty reference; a separate benchmark adapter is still required to evaluate that reference-based method fairly against PKLot labels. PKLot was captured at Brazilian university parking lots, so it does not establish performance on Cairo parking environments.
+
+### 4. Evaluate the existing occupancy baseline
+
+After preparing the manifest, run:
+
+```powershell
+python .\07-smart-parking-counter\scripts\evaluate_pklot.py --dataset-root "D:\\datasets\\PKLot\\PKLot" --manifest .\07-smart-parking-counter\data\pklot_manifest\manifest.jsonl --output .\07-smart-parking-counter\outputs\pklot_evaluation.json
+```
+
+The evaluator builds a composite empty reference for each parking-lot camera using only vacant parking-space crops from training dates. It then runs the existing pixel-difference classifier on held-out test dates and reports accuracy, occupied precision/recall/F1, empty specificity, and a confusion matrix overall and per lot.
+
+This is a baseline evaluation, not a learned model. It is intentionally explicit about the composite-reference method because PKLot does not supply a single empty reference image aligned to every test frame.
