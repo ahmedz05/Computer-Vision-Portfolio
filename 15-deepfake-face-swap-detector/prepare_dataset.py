@@ -82,7 +82,7 @@ def create_splits(dataset_dir: Path, output_dir: Path, seed: int = 42,
         group_count = sum(bool(group[label]) for group in grouped.values())
         if group_count < 3:
             raise ValueError(
-                f"At least 3 distinct source-video IDs with {label} frames are required."
+                f"at least 3 source-video folders (distinct IDs) with {label} frames are required."
             )
 
     assignments = _allocate_video_splits(
