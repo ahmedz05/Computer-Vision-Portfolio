@@ -473,3 +473,94 @@ def process_file(
     result["output_path"] = output_path
 
     return result
+
+
+
+def detect_answers_from_template(
+    image,
+    template_geometry,
+    frame_width_px,
+    frame_height_px,
+    margin_px=0,
+    scale_px_per_mm=5.0,
+    fill_threshold=0.20,
+    binary_threshold=None,
+):
+    """Read a form using explicit normalized bubble centres from a template.
+
+    This supports multi-column layouts without pretending they are one
+    rectangular row/column grid. The caller supplies an already rectified BGR
+    image and the template's fiducial-frame dimensions.
+    """
+    validate_image(image)
+    if not isinstance(template_geometry, dict):
+        raise ValueError("template_geometry must be a dictionary")
+    if not isinstance(frame_width_px, (int, float)) or frame_width_px <= 0:
+        raise ValueError("frame_width_px must be positive")
+    if not isinstance(frame_height_px, (int, float)) or frame_height_px <= 0:
+        raise ValueError("frame_height_px must be positive")
+    if not isinstance(margin_px, (int, float)) or margin_px < 0:
+        raise ValueError("margin_px must be non-negative")
+    if not isinstance(scale_px_per_mm, (int, float)) or scale_px_per_mm <= 0:
+        raise ValueError("scale_px_per_mm must be positive")
+    if not 0 < fill_threshold <= 1:
+        raise ValueError("fill_threshold must be between 0 and 1")
+
+    questions = template_geometry.get("bubbles")
+    options = template_geometry.get("options")
+    question_count = template_geometry.get("n_questions")
+    bubble_diameter_mm = template_geometry.get("bubble_d_mm")
+    if not isinstance(questions, dict) or not isinstance(options, list):
+        raise ValueError("Template must define bubbles and options")
+    if not isinstance(question_count, int) or question_count < 1:
+        raise ValueError("Template n_questions must be a positive integer")
+    if not isinstance(bubble_diameter_mm, (int, float)) or bubble_diameter_mm <= 0:
+        raise ValueError("Template bubble_d_mm must be positive")
+
+    binary = prepare_binary(image, binary_threshold)
+    radius = max(2, int(round(bubble_diameter_mm * scale_px_per_mm / 2)))
+    answers = {}
+    measurements = {}
+
+    for question_index in range(1, question_count + 1):
+        question_key = f"q{question_index}"
+        if question_key not in questions:
+            raise ValueError(f"Template is missing {question_key}")
+        scores = {}
+        for option in options:
+            if option not in questions[question_key]:
+                raise ValueError(f"Template is missing {question_key}/{option}")
+            u, v = questions[question_key][option]
+            center = (
+                int(round(margin_px + float(u) * frame_width_px)),
+                int(round(margin_px + float(v) * frame_height_px)),
+            )
+            scores[option] = measure_bubble(binary, center, radius)
+
+        selected = [
+            option for option in options
+            if scores[option] >= fill_threshold
+        ]
+        if not selected:
+            answer = None
+            status = "blank"
+        elif len(selected) > 1:
+            answer = selected
+            status = "ambiguous"
+        else:
+            answer = selected[0]
+            status = "answered"
+
+        answers[question_index] = answer
+        measurements[question_index] = {
+            "scores": scores,
+            "selected": selected,
+            "status": status,
+        }
+
+    return {
+        "answers": answers,
+        "measurements": measurements,
+        "labels": list(options),
+        "bubble_radius_px": radius,
+    }
