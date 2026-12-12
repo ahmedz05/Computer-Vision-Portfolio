@@ -1,8 +1,7 @@
-"""Evaluate Project 07's empty-reference baseline against PKLot labels.
+"""Evaluate the PKLot empty-reference baseline on validation or test dates.
 
-An empty reference is assembled using only training dates: for every parking
-space, the first annotated vacant crop is copied into a composite reference.
-Test dates are then classified with the existing difference-based algorithm.
+The reference is built exclusively from vacant crops in training dates. Threshold
+selection may use validation dates; final test metrics are reported separately.
 """
 from __future__ import annotations
 
@@ -24,37 +23,36 @@ for import_root in (PROJECT_ROOT, REPOSITORY_ROOT):
 from src.parking_counter import analyze_parking
 
 
-def _load_records(manifest_path: Path) -> list[dict]:
+def load_records(manifest_path: str | Path) -> list[dict]:
     records = []
-    with manifest_path.open("r", encoding="utf-8") as handle:
+    with Path(manifest_path).open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, start=1):
             if not line.strip():
                 continue
             try:
                 records.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"Invalid JSON on manifest line {line_number}") from exc
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Invalid JSON on manifest line {line_number}") from error
     if not records:
-        raise ValueError("Manifest contains no records")
+        raise ValueError("PKLot manifest is empty")
     return records
 
 
 def _read_image(dataset_root: Path, relative_path: str) -> np.ndarray:
-    path = dataset_root / relative_path
-    image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    image_path = dataset_root / relative_path
+    image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
     if image is None:
-        raise FileNotFoundError(f"Could not read dataset image: {path}")
+        raise FileNotFoundError(f"Could not read dataset image: {image_path}")
     return image
 
 
 def build_empty_reference(
-    train_records: list[dict], dataset_root: Path, *, return_selected: bool = False
+    train_records: list[dict],
+    dataset_root: Path,
+    *,
+    return_selected: bool = False,
 ):
-    """Compose an empty reference from vacant training-date crops only.
-
-    When requested, also return the IDs for which a vacant training example
-    exists. Test spaces without such a reference are excluded, not fabricated.
-    """
+    """Compose one empty reference from vacant training-date crops only."""
     if not train_records:
         raise ValueError("At least one training record is required")
 
@@ -76,9 +74,13 @@ def build_empty_reference(
             polygon = np.asarray(space["polygon"], dtype=np.float32)
             if polygon.ndim != 2 or polygon.shape[1] != 2 or len(polygon) < 3:
                 raise ValueError(f"Invalid polygon for parking space {space_id}")
-            if (not np.isfinite(polygon).all() or
-                    np.any(polygon[:, 0] < 0) or np.any(polygon[:, 0] >= width) or
-                    np.any(polygon[:, 1] < 0) or np.any(polygon[:, 1] >= height)):
+            if (
+                not np.isfinite(polygon).all()
+                or np.any(polygon[:, 0] < 0)
+                or np.any(polygon[:, 0] >= width)
+                or np.any(polygon[:, 1] < 0)
+                or np.any(polygon[:, 1] >= height)
+            ):
                 raise ValueError(f"Out-of-bounds polygon for parking space {space_id}")
 
             mask = np.zeros((height, width), dtype=np.uint8)
@@ -86,11 +88,6 @@ def build_empty_reference(
             cv2.copyTo(source, mask, reference)
             selected_spaces.add(space_id)
 
-    expected_spaces = {
-        str(space["id"])
-        for record in train_records
-        for space in record["spaces"]
-    }
     if return_selected:
         return reference, selected_spaces
     return reference
@@ -112,6 +109,7 @@ def _metrics(labels: list[int], predictions: list[int]) -> dict:
         "precision_occupied": precision,
         "recall_occupied": recall,
         "specificity_empty": specificity,
+        "balanced_accuracy": (recall + specificity) / 2,
         "f1_occupied": f1,
         "confusion_matrix": [[tn, fp], [fn, tp]],
     }
@@ -119,11 +117,15 @@ def _metrics(labels: list[int], predictions: list[int]) -> dict:
 
 def evaluate_records(
     records: list[dict],
-    dataset_root: Path,
+    dataset_root: str | Path,
     pixel_threshold: int = 25,
     occupancy_threshold: float = 0.12,
+    evaluation_split: str = "test",
 ) -> dict:
-    """Evaluate test records with references built from same-lot train dates."""
+    if evaluation_split not in {"val", "test"}:
+        raise ValueError("evaluation_split must be 'val' or 'test'")
+    dataset_root = Path(dataset_root).resolve()
+
     by_lot = defaultdict(list)
     for record in records:
         by_lot[str(record["lot_id"])].append(record)
@@ -133,9 +135,11 @@ def evaluate_records(
     excluded_spaces = 0
 
     for lot_id, lot_records in sorted(by_lot.items()):
-        train_records = [r for r in lot_records if r["split"] == "train"]
-        test_records = [r for r in lot_records if r["split"] == "test"]
-        if not train_records or not test_records:
+        train_records = [record for record in lot_records if record["split"] == "train"]
+        evaluation_records = [
+            record for record in lot_records if record["split"] == evaluation_split
+        ]
+        if not train_records or not evaluation_records:
             continue
 
         reference, reference_space_ids = build_empty_reference(
@@ -153,6 +157,7 @@ def evaluate_records(
             excluded_spaces += len(record["spaces"]) - len(eligible_truth)
             if not eligible_truth:
                 continue
+
             spaces = [
                 {"id": str(space["id"]), "polygon": space["polygon"]}
                 for space in eligible_truth
@@ -178,30 +183,35 @@ def evaluate_records(
                 labels.append(truth)
                 predictions.append(prediction_by_id[space_id])
 
-        lot_reports[lot_id] = _metrics(labels, predictions)
-        all_labels.extend(labels)
-        all_predictions.extend(predictions)
+        if labels:
+            lot_reports[lot_id] = _metrics(labels, predictions)
+            all_labels.extend(labels)
+            all_predictions.extend(predictions)
 
     if not all_labels:
-        raise ValueError("No evaluable test samples found; check train/test date splits")
+        raise ValueError(
+            f"No evaluable PKLot samples found for {evaluation_split}; "
+            "check training references and date-level splits"
+        )
 
     return {
         "dataset": "PKLot",
         "task": "binary parking-space occupancy classification",
+        "evaluation_split": evaluation_split,
+        "pixel_threshold": pixel_threshold,
+        "occupancy_threshold": occupancy_threshold,
         "method": "existing empty-reference pixel-difference baseline",
         "reference_policy": (
             "per-camera composite assembled exclusively from vacant "
             "parking-space crops in training dates"
         ),
-        "pixel_threshold": pixel_threshold,
-        "occupancy_threshold": occupancy_threshold,
         "overall": _metrics(all_labels, all_predictions),
         "by_parking_lot": lot_reports,
-        "excluded_test_space_observations_without_vacant_training_reference": excluded_spaces,
+        "excluded_space_observations_without_vacant_training_reference_or_known_label": excluded_spaces,
         "limitations": [
             "PKLot images are from Brazilian university parking lots, not Cairo.",
             "The reference is a composite of real vacant training crops, not a single captured empty-lot frame.",
-            "Test space observations without any vacant training reference are excluded and counted in the report.",
+            "Observations without a vacant training reference or known occupancy label are excluded and counted.",
             "Lighting and weather differences can cause false changes for this pixel-difference baseline.",
             "Date-level splitting reduces adjacent-frame leakage but does not test cross-camera generalization.",
             "These benchmark results do not establish deployment performance.",
@@ -216,13 +226,23 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("outputs/pklot_evaluation.json"))
     parser.add_argument("--pixel-threshold", type=int, default=25)
     parser.add_argument("--occupancy-threshold", type=float, default=0.12)
+    parser.add_argument("--evaluation-split", choices=("val", "test"), default="test")
+    parser.add_argument("--config", type=Path, default=None)
     args = parser.parse_args()
 
+    pixel_threshold = args.pixel_threshold
+    occupancy_threshold = args.occupancy_threshold
+    if args.config is not None:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        pixel_threshold = int(config["pixel_threshold"])
+        occupancy_threshold = float(config["occupancy_threshold"])
+
     report = evaluate_records(
-        _load_records(args.manifest),
+        load_records(args.manifest),
         args.dataset_root,
-        pixel_threshold=args.pixel_threshold,
-        occupancy_threshold=args.occupancy_threshold,
+        pixel_threshold=pixel_threshold,
+        occupancy_threshold=occupancy_threshold,
+        evaluation_split=args.evaluation_split,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
