@@ -104,6 +104,16 @@ def create_splits(dataset_dir: Path, output_dir: Path, seed: int = 42,
                 })
                 image_counts[split] += 1
 
+    # Every split must contain both classes for meaningful binary evaluation.
+    for split, rows in rows_by_split.items():
+        labels_present = {row["label"] for row in rows}
+        if labels_present != {"real", "fake"}:
+            raise ValueError(
+                f"{split} split contains labels {sorted(labels_present)}; "
+                "each split needs real and fake samples. Normalize matching "
+                "original-video IDs across real/fake folders and provide more source videos."
+            )
+
     # A source ID can only be assigned once, regardless of its labels.
     split_sets = [split_video_ids[name] for name in SPLITS]
     if any(split_sets[i] & split_sets[j] for i in range(3) for j in range(i + 1, 3)):
