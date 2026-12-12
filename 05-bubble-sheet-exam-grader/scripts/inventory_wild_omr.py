@@ -107,8 +107,10 @@ def inventory(root: str | Path, output: str | Path) -> dict:
                 "frame_w_mm", "frame_h_mm",
             )
         },
-        "template_bubble_count": len(geometry.get("bubbles", [])),
-        "template_bubble_sample": geometry.get("bubbles", [])[:5],
+        "template_bubble_count": len(geometry.get("bubbles", {})),
+        "template_bubble_sample": dict(
+            list(geometry.get("bubbles", {}).items())[:5]
+        ),
         "answer_key_sheet_count": len(answer_keys),
         "answer_key_sample": dict(list(answer_keys.items())[:3]),
         "license_text": license_text,
