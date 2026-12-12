@@ -1,98 +1,122 @@
 # Computer Vision Portfolio
 
-A practical portfolio of **18 computer vision projects**, progressing from classical image processing and geometric vision to machine learning, deep learning, and real-world visual analysis.
+A portfolio of **18 computer vision projects** built with Python, OpenCV, NumPy, and PyTorch. The projects progress from classical image processing and geometric vision to machine learning, deep learning, and video analysis.
 
-## Objectives
+## Portfolio at a glance
 
-- Implement computer vision algorithms from the ground up where appropriate.
-- Apply classical image processing, feature detection, geometric transformations, and camera models.
-- Develop and evaluate machine learning and deep learning vision systems.
-- Build reusable utilities and automated tests.
-- Document methodology, experiments, limitations, and results.
-- Demonstrate reproducible engineering practices through Git and GitHub.
+- **18 project implementations** across three tiers.
+- **748 automated tests passed** in the local baseline run on commit `08c284d`. Re-run the suite after pulling the audit-fix branch.
+- Synthetic fixtures and unit tests verify software behavior; they do **not** establish real-world model accuracy.
+- Real-data evaluation, calibration, and model-specific validation remain explicit follow-up work where noted.
 
-## Project Roadmap
+## Projects
 
 ### Tier 1 — Classical Computer Vision
 
-1. Automatic Document & ID Scanner
-2. Ring-Road Lane & Vehicle-Edge Detector
-3. Landmark & Campus Panorama Stitcher
-4. Egyptian Currency Coin Counter & Sorter
-5. Automated Bubble-Sheet Exam Grader
-6. Sports Court Line Detector & Top-Down Tactical View
+| # | Project | Main techniques |
+|---|---|---|
+| 01 | Automatic Document & ID Scanner | Contours, quadrilateral detection, perspective correction, CLAHE |
+| 02 | Ring-Road Lane & Vehicle-Edge Detector | Canny edges, ROI masking, Hough lines |
+| 03 | Landmark & Campus Panorama Stitcher | SIFT/ORB, descriptor matching, RANSAC homography, blending |
+| 04 | Egyptian Currency Coin Counter & Sorter | Thresholding, morphology, contour geometry, scale calibration |
+| 05 | Automated Bubble-Sheet Exam Grader | Perspective correction, thresholding, bubble fill ratios, OMR |
+| 06 | Sports Court Line Detector & Top-Down Tactical View | Hough lines, geometric analysis, perspective transformation |
 
 ### Tier 2 — Applied Computer Vision
 
-7. Smart Parking Occupancy Counter
-8. Photogrammetric Fruit & Produce Sizer
-9. Pilgrim ID & Luggage-Tag Rectifier
-10. Multi-Exposure HDR Fusion for Harsh Desert Lighting
-11. Build-Your-Own ISP Demo
-12. AR Museum & Campus Exhibit Guide
+| # | Project | Main techniques |
+|---|---|---|
+| 07 | Smart Parking Occupancy Counter | Reference-image differencing, polygon regions, occupancy heuristics |
+| 08 | Photogrammetric Fruit & Produce Sizer | Perspective rectification, planar calibration, contour measurements |
+| 09 | Pilgrim ID & Luggage-Tag Rectifier | Document boundary detection, perspective correction, OCR preprocessing |
+| 10 | Multi-Exposure HDR Fusion for Harsh Desert Lighting | Exposure fusion, HDR merging, tone mapping |
+| 11 | Build-Your-Own ISP Demo | Demosaicing, white balance, denoising, color correction, sharpening |
+| 12 | AR Museum & Campus Exhibit Guide | ORB matching, homography, image overlays |
 
 ### Tier 3 — Machine Learning & Advanced Vision
 
-13. Egyptian Crop Leaf-Disease Classifier
-14. Arabic OCR Character/Word Classifier
-15. Deepfake / Face-Swap Frame Detector
-16. Cairo Junction Vehicle Counter & Classifier
-17. Hajj/Umrah Crowd Density Estimator
-18. Medical Imaging Screening Classifier
+| # | Project | Main techniques |
+|---|---|---|
+| 13 | Egyptian Crop Leaf-Disease Classifier | CNNs, ResNet transfer learning, image classification |
+| 14 | Arabic OCR Character/Word Classifier | CRNN, bidirectional LSTM, CTC sequence decoding |
+| 15 | Deepfake / Face-Swap Frame Detector | MobileNetV3, binary classification, sampled-frame aggregation |
+| 16 | Cairo Junction Vehicle Counter & Classifier | YOLO-style ONNX inference, centroid tracking, line crossing |
+| 17 | Hajj/Umrah Crowd Density Estimator | YOLO-style person detection, spatial grid analysis, heatmaps |
+| 18 | Medical Imaging Screening Classifier | CNN, ResNet transfer learning, evaluation metrics, Grad-CAM |
 
-## Technology Stack
+## Repository structure
 
-- Python
-- OpenCV
-- NumPy
-- Matplotlib
-- Pillow
-- SciPy
-- scikit-image
-- Pytest
-
-Additional machine learning frameworks and tools will be introduced when required by individual projects.
-
-## Repository Structure
+Each numbered directory contains the implementation, tests, and project-specific documentation. Projects with machine-learning dependencies or model-specific requirements include their own `requirements.txt`.
 
 ```text
 Computer-Vision-Portfolio/
 ├── 01-document-id-scanner/
 ├── 02-lane-vehicle-edge-detector/
-├── ...
-├── 18-medical-imaging-classifier/
+├── 03-landmark-campus-panorama/
+├── 04-egyptian-currency-coin-counter/
+├── 05-bubble-sheet-exam-grader/
+├── 06-sports-court-perspective/
+├── 07-smart-parking-counter/
+├── 08-fruit-produce-sizer/
+├── 09-pilgrim-id-luggage-rectifier/
+├── 10-hdr-desert-lighting/
+├── 11-mini-image-signal-processor/
+├── 12-ar-museum-campus-guide/
+├── 13-egyptian-crop-leaf-disease-classifier/
+├── 14-arabic-ocr-classifier/
+├── 15-deepfake-face-swap-detector/
+├── 16-cairo-junction-vehicle-counter/
+├── 17-hajj-umrah-crowd-density-estimator/
+├── 18-medical-imaging-screening-classifier/
 ├── shared/
 ├── tests/
-├── docs/
 ├── requirements.txt
-├── .gitignore
-└── README.md
+├── requirements-full.txt
+└── pytest.ini
 ```
 
-Each project will have its own implementation, tests, documentation, and evaluation results.
+## Setup
 
-## Development Environment
+Use Python 3.12 or newer with a virtual environment. On Windows PowerShell:
 
-The primary development environment is Visual Studio Code on Windows, using a Python virtual environment.
-
-Run tests:
-
-```bash
-python -m pytest
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements-full.txt
 ```
 
-## Development Principles
+The full requirements file includes the dependencies needed by the deep-learning projects. If you only want to work on a specific project, install the root requirements and that project's own requirements file instead.
 
-- No project is marked complete until its implementation and tests have been verified.
-- Results must be evaluated against appropriate inputs, not just synthetic examples.
-- Dataset sources, preprocessing, evaluation metrics, and limitations must be documented.
-- Large datasets and trained model weights are not committed by default.
-- GPU-enabled environments may be used when training requirements justify them.
+## Run the tests
 
-## Current Status
+From the repository root:
 
-**Repository setup:** In progress.
+```powershell
+python -m pytest -v
+```
 
-**Projects implemented:** 0 / 18.
+Run an individual project's tests by passing its test directory, for example:
 
-This portfolio is being developed incrementally. A project is only considered complete after implementation, testing, and documentation.
+```powershell
+python -m pytest .\18-medical-imaging-screening-classifier\tests -v
+```
+
+## Validation policy
+
+- Synthetic tests are used to verify algorithms, edge cases, data handling, and software interfaces.
+- Model accuracy is reported only after training and evaluation on a documented, appropriately separated dataset.
+- Video projects require representative footage and, where applicable, manually annotated ground truth.
+- Calibration-dependent projects require measured references and documented calibration procedures.
+- Dataset provenance, licensing, preprocessing, split strategy, metrics, and limitations must be recorded.
+- Large datasets and trained weights are not committed unless their licenses and repository constraints permit it.
+
+## Current status
+
+**Core implementations:** 18 / 18.
+
+**Automated tests:** 748 passed in the local baseline run on commit `08c284d` (3 warnings). Re-run after applying the audit-fix branch.
+
+**Real-world validation:** Pending for projects that require external photographs, video, calibration targets, or trained model weights.
+
+This is an educational and engineering portfolio. In particular, the medical-imaging and crowd-analysis projects are research prototypes, not clinical or operational safety systems.
