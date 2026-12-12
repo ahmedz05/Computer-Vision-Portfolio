@@ -48,7 +48,7 @@ MANUAL = {
     "04": "Download the Egyptian New Currency with Coins Kaggle dataset using your own Kaggle account, or photograph actual Egyptian coins yourself. Record denomination and measure each coin's diameter with a caliper/ruler; a classification image set without scale cannot validate physical sizing.",
     "05": "Download the Mendeley OMR dataset after checking its current licence and anonymization details. It contains real completed answer sheets and human labels. Also capture a small local set using the project's own template to test its specific grid calibration.",
     "06": "Download the Basketball Court Lines Roboflow Universe dataset after confirming its version licence. Supplement it with your own full-court photos if the project is to claim general court geometry; player-tracking datasets alone do not label court lines.",
-    "08": "Use Fruits-360 for real fruit image/classification tests (90,483 images reported by its repository). It has no physical-size ground truth. For sizing, capture each fruit beside a calibration marker from top and side views and record measured dimensions.",
+    "08": "Use Fruits-360 for real fruit image/classification tests (200,201 images in the current 100x100 release; CC BY-SA 4.0). It has no physical-size ground truth. For sizing, capture each fruit beside a calibration marker from top and side views and record measured dimensions.",
     "09": "Use MIDV-500 for document rectification and Luggage50 for luggage/suitcase context. For the pilgrim-tag workflow, create fictional tags with invented names/numbers and photograph them; never use real pilgrim identity data.",
     "11": "Use the RAISE provider's download page to select a manageable RAW subset and its metadata. Preserve camera/Bayer metadata; JPEG images cannot validate a RAW ISP pipeline.",
     "13": "PlantVillage is a controlled-background baseline, not field validation. Check the original source terms before use; preserve the supplied split and leaf_id grouping. Add locally captured Egyptian field images with expert-confirmed labels before claiming Egyptian crop performance.",
@@ -97,7 +97,7 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
             target = (destination / member.name).resolve()
             if target != root and root not in target.parents:
                 raise ValueError(f"Unsafe archive path: {member.name}")
-        tar.extractall(destination)
+        tar.extractall(destination, filter="data")
 
 
 def safe_extract_zip(archive: Path, destination: Path) -> None:
