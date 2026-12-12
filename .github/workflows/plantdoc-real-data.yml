@@ -50,9 +50,9 @@ jobs:
           python 13-egyptian-crop-leaf-disease-classifier/run_plantdoc_benchmark.py \
             --manifest 13-egyptian-crop-leaf-disease-classifier/data/plantdoc/manifest.json \
             --output outputs/plantdoc \
-            --epochs 3 \
+            --epochs 15 \
             --batch-size 32 \
-            --image-size 128 \
+            --image-size 224 \
             --device cpu
 
       - name: Upload dataset card, metrics, and confusion matrix
