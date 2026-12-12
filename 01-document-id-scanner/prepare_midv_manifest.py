@@ -27,8 +27,12 @@ def prepare(csv_path,root,out):
             if not r["video_id"].strip() or not r["document_id"].strip():raise ValueError(f"Missing group IDs at row {n}")
             rows.append({"image_path":r["image_path"],"video_id":r["video_id"],"document_id":r["document_id"],"split":split,"corner_points":corners})
     groups=defaultdict(set)
-    for r in rows:groups[r["video_id"]].add(r["split"])
+    document_groups=defaultdict(set)
+    for r in rows:
+        groups[r["video_id"]].add(r["split"])
+        document_groups[r["document_id"]].add(r["split"])
     if any(len(v)>1 for v in groups.values()):raise ValueError("Video leakage: a video_id appears in multiple splits")
+    if any(len(v)>1 for v in document_groups.values()):raise ValueError("Document leakage: a document_id appears in multiple splits")
     if not rows:raise ValueError("No annotations found")
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     for s in ("train","val","test"):
