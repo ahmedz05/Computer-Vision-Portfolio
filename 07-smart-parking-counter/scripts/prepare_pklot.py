@@ -30,8 +30,18 @@ def parse_annotation(xml_path: Path, image_width: int, image_height: int) -> dic
         space_id = node.get("id")
         occupied_raw = node.get("occupied")
         contour = node.find("contour")
-        if space_id is None or occupied_raw not in {"0", "1"} or contour is None:
+        if space_id is None or contour is None:
             raise ValueError(f"Invalid space annotation in {xml_path}")
+        if occupied_raw is None or str(occupied_raw).strip().lower() in {"", "unknown"}:
+            occupied = None
+        elif str(occupied_raw).strip().lower() in {"0", "false", "empty", "not occupied"}:
+            occupied = 0
+        elif str(occupied_raw).strip().lower() in {"1", "true", "occupied"}:
+            occupied = 1
+        else:
+            raise ValueError(
+                f"Unsupported occupied value {occupied_raw!r} in {xml_path}"
+            )
 
         points = []
         for point in contour.findall("point"):
@@ -48,7 +58,7 @@ def parse_annotation(xml_path: Path, image_width: int, image_height: int) -> dic
 
         spaces.append({
             "id": str(space_id),
-            "occupied": int(occupied_raw),
+            "occupied": occupied,
             "polygon": points,
         })
 
@@ -159,7 +169,12 @@ def build_manifest(dataset_root: Path, output_dir: Path, seed: int = 42) -> dict
             split_counts[split] += 1
             lot_counts[f'{item["lot_id"]}:{split}'] += 1
             for space in item["spaces"]:
-                class_counts[split]["occupied" if space["occupied"] else "empty"] += 1
+                label = (
+                    "unknown" if space["occupied"] is None
+                    else "occupied" if space["occupied"] == 1
+                    else "empty"
+                )
+                class_counts[split][label] += 1
 
     card = {
         "dataset": "PKLot",
