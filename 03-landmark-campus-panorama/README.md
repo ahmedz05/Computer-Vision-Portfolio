@@ -45,13 +45,13 @@ python -m pytest -v
 
 ## Generating a Panorama
 
-From the repository root:
+From the repository root, enter the project directory first:
 
 ```powershell
-python -c "from 03_campus_panorama_stitcher import panorama"
+cd .\03-landmark-campus-panorama
 ```
 
-For normal use, import the module from the project directory:
+Then import the module from that directory:
 
 ```python
 from src.panorama import stitch_files
@@ -66,7 +66,7 @@ stitch_files(
 Run the example from the project directory:
 
 ```powershell
-cd 03-campus-panorama-stitcher
+cd 03-landmark-campus-panorama
 python -c "from src.panorama import stitch_files; stitch_files('assets/campus_left.jpg', 'assets/campus_right.jpg', 'outputs/campus_panorama.jpg')"
 ```
 
@@ -79,4 +79,4 @@ python -c "from src.panorama import stitch_files; stitch_files('assets/campus_le
 
 ## Project Status
 
-Implementation and automated synthetic-image tests are in progress. Real-world evaluation with campus photographs is a separate validation step.
+Implementation and automated synthetic-image tests are present. Real-world evaluation with campus photographs is a separate validation step.
