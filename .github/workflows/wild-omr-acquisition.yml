@@ -45,7 +45,17 @@ jobs:
             --root data/wild_omr \
             --output outputs/wild_omr_inventory.json
 
-      - name: Upload non-image inventory artifact
+      - name: Install evaluation dependencies
+        run: python -m pip install numpy scipy opencv-python-headless
+
+      - name: Evaluate Project 05 bubble scorer on sheet-disjoint test split
+        run: |
+          python 05-bubble-sheet-exam-grader/scripts/evaluate_wild_omr.py \
+            --dataset-root data/wild_omr/wild-omr-release \
+            --manifest outputs/wild_omr_manifest.jsonl \
+            --output outputs/wild_omr_evaluation.json
+
+      - name: Upload non-image inventory and aggregate evaluation artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
