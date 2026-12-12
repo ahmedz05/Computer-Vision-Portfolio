@@ -26,6 +26,8 @@ def main():
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--learning-rate", type=float, default=0.001)
+    parser.add_argument("--image-height", type=int, default=64)
+    parser.add_argument("--image-width", type=int, default=512)
     parser.add_argument(
         "--device",
         choices=["auto", "cpu", "cuda"],
@@ -60,12 +62,16 @@ def main():
         train_csv,
         data_dir,
         char_to_idx,
+        image_height=args.image_height,
+        image_width=args.image_width,
     )
 
     val_dataset = ArabicOCRDataset(
         val_csv,
         data_dir,
         char_to_idx,
+        image_height=args.image_height,
+        image_width=args.image_width,
     )
 
     generator = torch.Generator().manual_seed(42)
