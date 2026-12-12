@@ -14,7 +14,7 @@ This tracker records verified work separately from planned work. A source link, 
 
 | # | Project | Candidate source / capture | Current verified level | Remaining work / gate |
 |---:|---|---|---|---|
-| 01 | Automatic Document & ID Scanner | MIDV-500 / MIDV-2020; non-personal mock documents | B (video/document manifest + tests) | Run the adapter on lawfully obtained MIDV frames, add detector corner-error evaluation, and run held-out evaluation. |
+| 01 | Automatic Document & ID Scanner | MIDV-500 (500 clips, 50 document types, 15K annotated frames; public-domain/publicly licensed source images) | B (FTP acquisition + document-disjoint manifests + corner evaluator workflow submitted) | Download 10 document types, evaluate only corner geometry on held-out document types, and keep raw ID imagery out of artifacts. No OCR/PII extraction. |
 | 02 | Ring-Road Lane & Vehicle-Edge Detector | CULane | B (official split/annotation adapter + tests) | Obtain CULane; run the adapter; integrate official evaluator and held-out lane F1. Edge-region candidates are not vehicle detections. |
 | 03 | Landmark & Campus Panorama Stitcher | HPatches full sequences (116 scenes, 1.3 GB, ground-truth H_1_X) | B (balanced acquisition adapter + scene-disjoint manifests + homography evaluator workflow submitted) | Download a 50-scene illumination/viewpoint subset and evaluate the existing SIFT/ORB + RANSAC homography pipeline by corner reprojection error. This does not validate panorama seams or Egyptian campus scenes. |
 | 04 | Egyptian Currency Coin Counter & Sorter | Author-captured Egyptian coins | B (coin/calibration manifest + tests) | Capture real Egyptian coins with verified denominations and per-image scale; evaluate detection and denomination accuracy. |
