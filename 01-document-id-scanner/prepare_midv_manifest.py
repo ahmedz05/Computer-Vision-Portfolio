@@ -34,7 +34,7 @@ def prepare(csv_path,root,out):
     for s in ("train","val","test"):
         with (out/f"{s}.jsonl").open("w",encoding="utf-8") as f:
             for r in rows:
-                if r["split"]==s:f.write(json.dumps(r)+"\\n")
+                if r["split"]==s:f.write(json.dumps(r)+"\n")
     card={"source":"User-provided extracted document frames","annotation_csv":str(csv_path),"records":len(rows),"split_counts":{s:sum(r["split"]==s for r in rows) for s in ("train","val","test")},"grouping":"video_id; cross-split leakage rejected","rights":"Confirm MIDV dataset and image-level rights before use or redistribution; this tool does not download data."}
     (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8")
     return card
