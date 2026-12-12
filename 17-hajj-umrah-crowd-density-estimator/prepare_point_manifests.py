@@ -77,7 +77,7 @@ def prepare_point_manifests(annotations_csv: str | Path, output_dir: str | Path)
     for split, records in manifests.items():
         records.sort(key=lambda record: record["image"])
         (output / f"{split}.jsonl").write_text(
-            "".join(json.dumps(record) + "\\n" for record in records),
+            "".join(json.dumps(record) + "\n" for record in records),
             encoding="utf-8",
         )
 
