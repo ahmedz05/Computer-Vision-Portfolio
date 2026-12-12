@@ -262,7 +262,19 @@ Macro metrics treat each class equally, while weighted metrics account for class
 
 ---
 
-## 9. Testing
+## 9. Source-Group-Aware Dataset Splits
+
+For annotations exported from PlantVillage, PlantDoc, or a documented local collection, prepare a CSV with `image_path,label,group_id`. The `group_id` must identify the independent source unit (for example, plant, field/capture session, or original image before augmentation); do not invent IDs from filenames unless the dataset documentation supports that mapping.
+
+```powershell
+python 13-egyptian-crop-leaf-disease-classifier/prepare_group_splits.py `
+    --annotations data/leaf_annotations.csv `
+    --output data/leaf_group_splits
+```
+
+The script keeps each group in one split, checks that every class appears in train/validation/test, and writes a `SPLIT_CARD.json`. It does not download datasets or establish their licensing.
+
+## 10. Testing
 
 Run the Project 13 test suite:
 
@@ -282,7 +294,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 10. Current Limitations
+## 11. Current Limitations
 
 - Real agricultural dataset integration is pending.
 - Model training on genuine crop images has not yet been validated.
@@ -293,7 +305,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 11. Future Development
+## 12. Future Development
 
 - Integrate a documented crop-disease dataset.
 - Add Egyptian crop-specific image collections.
@@ -306,7 +318,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 12. Author
+## 13. Author
 
 **Ahmed Zahran**
 
