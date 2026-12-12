@@ -113,7 +113,7 @@ python -m pytest .\18-medical-imaging-screening-classifier\tests -v
 
 ## Real dataset sourcing
 
-A project-by-project register of candidate public datasets, original capture requirements, access restrictions, and real-data acceptance criteria is maintained in [DATASET_SOURCES.md](DATASET_SOURCES.md). Dataset links are acquisition leads—not proof of download, permission, or completed validation. Raw datasets remain outside Git unless redistribution is explicitly permitted.
+A project-by-project register of candidate public datasets, original capture requirements, access restrictions, and real-data acceptance criteria is maintained in [DATASET_SOURCES.md](DATASET_SOURCES.md). The new [REAL_DATA_SETUP.md](REAL_DATA_SETUP.md) gives each project its concrete acquisition/capture steps. Start with `python scripts/prepare_real_data.py --list`; use `python scripts/prepare_real_data.py --project all` to download sources with safe automated routes and print the remaining manual/access steps. Large datasets require `--allow-large`, and non-commercial sources require `--accept-noncommercial` after reviewing their terms. Dataset links are acquisition leads—not proof of completed download or validation. Raw datasets remain outside Git unless redistribution is explicitly permitted.
 
 ## Current status
 
