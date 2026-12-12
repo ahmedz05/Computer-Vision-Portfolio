@@ -97,3 +97,8 @@ python .\03-landmark-campus-panorama\evaluate_hpatches.py --manifest .\outputs\h
 The evaluator compares the estimated target-to-reference homography with the inverse of the provider's reference-to-target ground truth and reports corner reprojection error, estimation success, and RANSAC inlier ratio.
 
 **Limitations:** this evaluates matching and homography geometry, not seam quality or panorama aesthetics. HPatches scenes are planar-dominant and are not Egyptian campus imagery. The dataset repository is MIT-licensed, but the underlying photographs originate from multiple sources and retain their source-specific rights; downloaded images are not committed or redistributed.
+
+
+### First HPatches run
+
+The first 50-scene run prepared 250 pairs and evaluated 40 held-out pairs. All 40 produced a homography. A minimum 8-inlier / 0.35-inlier-ratio gate accepted 35 pairs. On accepted pairs, median corner reprojection error was 0.74 px, mean 32.86 px, and 74.3% were below 1% of the reference-image diagonal. Large outliers remain, so the result is not a claim of uniformly reliable stitching.
