@@ -143,7 +143,7 @@ def evaluate_records(
         )
         labels, predictions = [], []
 
-        for record in test_records:
+        for record in evaluation_records:
             current = _read_image(dataset_root, record["image"])
             eligible_truth = [
                 space for space in record["spaces"]
