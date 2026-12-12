@@ -11,7 +11,7 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-CLASS_MAP = {"car": "car", "bus": "bus", "van": "van", "others": "others"}
+CLASS_MAP = {"car": "car", "bus": "bus", "van": "van", "other": "others", "others": "others"}
 
 
 def _required_float(element, key, context):
@@ -63,6 +63,7 @@ def parse_sequence_xml(xml_path: Path, split: str) -> list[dict]:
         records.append({
             "sequence_id": sequence_id,
             "frame_number": frame_number,
+            "image": f"DETRAC-Images/{sequence_id}/img{frame_number:05d}.jpg",
             "split": split,
             "vehicles": vehicles,
             "vehicle_count": len(vehicles),
@@ -115,6 +116,7 @@ def prepare_detrac(dataset_root: str | Path, output_dir: str | Path) -> dict:
         "class_mapping": CLASS_MAP,
         "limitations": [
             "This creates ground-truth manifests; it does not run the project's detector or tracker.",
+            "The default image path assumes DETRAC-Images/<sequence>/imgNNNNN.jpg; verify the extracted archive layout before inference.",
             "The dataset contains Chinese traffic scenes, not Cairo junction footage.",
             "Tracking/count evaluation must account for ignored regions and benchmark protocol.",
             "Cairo domain validation requires separately permitted footage and manual ground truth.",
