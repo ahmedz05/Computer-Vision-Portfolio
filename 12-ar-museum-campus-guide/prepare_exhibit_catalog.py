@@ -26,7 +26,7 @@ def prepare(csv_path,root,out):
  if not rows:raise ValueError("No exhibit references")
  if any(len(v)>1 for v in groups.values()):raise ValueError("Exhibit leakage across splits")
  out=Path(out);out.mkdir(parents=True,exist_ok=True)
- (out/"exhibits.jsonl").write_text("".join(json.dumps(x,ensure_ascii=False)+"\\n" for x in rows),encoding="utf-8")
+ (out/"exhibits.jsonl").write_text("".join(json.dumps(x,ensure_ascii=False)+"\n" for x in rows),encoding="utf-8")
  card={"source":"Authorized museum/campus exhibit reference photographs","images":len(rows),"exhibits":len(groups),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"For retrieval evaluation, use distinct query captures of the same exhibit and report top-k retrieval and geometric-verification success. Do not report synthetic queries as field validation."}
  (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2,ensure_ascii=False),encoding="utf-8");return card
 
