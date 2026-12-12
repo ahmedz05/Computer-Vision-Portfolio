@@ -70,7 +70,7 @@ def build_empty_reference(
 
         for space in record["spaces"]:
             space_id = str(space["id"])
-            if space_id in selected_spaces or int(space["occupied"]) != 0:
+            if space_id in selected_spaces or space["occupied"] != 0:
                 continue
 
             polygon = np.asarray(space["polygon"], dtype=np.float32)
@@ -148,6 +148,7 @@ def evaluate_records(
             eligible_truth = [
                 space for space in record["spaces"]
                 if str(space["id"]) in reference_space_ids
+                and space["occupied"] is not None
             ]
             excluded_spaces += len(record["spaces"]) - len(eligible_truth)
             if not eligible_truth:
