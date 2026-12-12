@@ -147,3 +147,16 @@ The project now includes a range-based inventory tool for the public [Tennis Cou
 The ZIP is 7.25 GB, so the inventory workflow uses HTTP range requests to inspect file paths and small annotation files without downloading image pixels. After the schema is confirmed, a bounded validation subset can be extracted to compare the existing Hough line detector against court-line segments derived from the 14 keypoints.
 
 **Split limitation:** the provider documents a 75/25 train/validation split but does not document grouping by source video. Treat the validation set as potentially frame-correlated. This can test line-localization behavior, not independent video generalization or a learned 14-keypoint detector.
+
+
+### Video-disjoint subset and line-support evaluation
+
+The follow-on adapter merges the provider's `data_train.json` and `data_val.json`, derives source video IDs from frame IDs, and creates new train/validation/test splits by video rather than trusting the provider's frame-level split. It extracts only five evenly spaced frames from each of 60 selected source videos using HTTP range reads from the pinned archive revision.
+
+The existing Canny/Hough detector is evaluated against nine court-line segments derived from the 14 ordered keypoints. The report includes ground-truth line recall, predicted-line precision, and line-support F1. This is a classical line-support metric, not a learned keypoint detector score.
+
+```powershell
+python .\06-sports-court-perspective\prepare_tennis_subset.py --output .\06-sports-court-perspective\data\tennis_subset --max-videos 60 --frames-per-video 5
+python .\06-sports-court-perspective\prepare_court_manifest.py --annotations .\06-sports-court-perspective\data\tennis_subset\annotations.csv --root .\06-sports-court-perspective\data\tennis_subset --output .\outputs\tennis_court_manifest
+python .\06-sports-court-perspective\evaluate_tennis_court.py --manifest .\outputs\tennis_court_manifest\court_frames.jsonl --root .\06-sports-court-perspective\data\tennis_subset --split test --output .\outputs\tennis_court_evaluation.json
+```
