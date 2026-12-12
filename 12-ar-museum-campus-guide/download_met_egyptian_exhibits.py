@@ -45,8 +45,9 @@ def fetch_json(url: str, retries: int = 4) -> dict:
 def download_image(url: str, path: Path) -> bool:
     if not url:
         return False
+    safe_url = urllib.parse.quote(url, safe=":/?&=%#")
     request = urllib.request.Request(
-        url, headers={"User-Agent": "ComputerVisionPortfolio/1.0"}
+        safe_url, headers={"User-Agent": "ComputerVisionPortfolio/1.0"}
     )
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
