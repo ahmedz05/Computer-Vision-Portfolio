@@ -199,3 +199,23 @@ GitHub: https://github.com/ahmedz05
 ## Disclaimer
 
 This is an experimental OCR system. Recognition results should be reviewed, especially for official, legal, or educational documents.
+
+## Writer-independent dataset preparation
+
+For genuine handwriting corpora such as KHATT, keep every writer entirely within one split. Do not randomly split individual word crops: the model can otherwise see the same writer's handwriting in both training and test data.
+
+The repository includes a splitter for a source annotation CSV containing `image_path,text,writer_id`:
+
+```powershell
+python .\\14-arabic-ocr-classifier\\scripts\\prepare_writer_splits.py --annotations .\\14-arabic-ocr-classifier\\data\\khatt_annotations.csv --output .\\14-arabic-ocr-classifier\\data\\writer_splits --seed 42
+```
+
+The output contains `train.csv`, `val.csv`, `test.csv`, and `SPLIT_CARD.json`. The training dataset loader consumes `image_path,text`; the extra `writer_id` column is retained in the CSV for auditability and ignored by the loader.
+
+This utility does not download KHATT, infer writer identities, or convert provider-specific annotation formats. Only use writer IDs supplied by the dataset provider. Check the provider's current access agreement and use terms before obtaining or using the corpus.
+
+Run its tests:
+
+```powershell
+python -m pytest .\\14-arabic-ocr-classifier\\tests\\test_prepare_writer_splits.py -v
+```
