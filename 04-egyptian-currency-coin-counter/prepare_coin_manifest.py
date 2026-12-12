@@ -26,7 +26,7 @@ def prepare(csv_path,root,out):
     for image,items in by_image.items():
         if len({(x["split"],x["pixels_per_mm"]) for x in items})!=1:raise ValueError(f"Inconsistent split/calibration for {image}")
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
-    (out/"coins.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows),encoding="utf-8")
+    (out/"coins.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
     card={"source":"User-captured Egyptian coin images","coin_annotations":len(rows),"images":len(by_image),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"calibration":"pixels_per_mm supplied per image; record camera distance and calibration-target procedure separately","warning":"Do not infer denominations or physical diameters; verify against authoritative mint/specification references."}
     (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
