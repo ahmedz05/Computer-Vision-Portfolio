@@ -12,6 +12,7 @@ on:
       - "07-smart-parking-counter/scripts/download_pklot_subset.py"
       - "07-smart-parking-counter/scripts/prepare_pklot.py"
       - "07-smart-parking-counter/scripts/evaluate_pklot.py"
+      - "07-smart-parking-counter/scripts/tune_pklot_thresholds.py"
       - "07-smart-parking-counter/src/**"
       - ".github/workflows/pklot-real-data.yml"
   workflow_dispatch:
@@ -47,11 +48,20 @@ jobs:
             --dataset-root data/pklot_subset \
             --output-dir outputs/pklot_manifest
 
-      - name: Evaluate existing parking counter on held-out dates
+      - name: Tune difference thresholds on validation dates only
+        run: |
+          python 07-smart-parking-counter/scripts/tune_pklot_thresholds.py \
+            --dataset-root data/pklot_subset \
+            --manifest outputs/pklot_manifest/manifest.jsonl \
+            --output outputs/pklot_tuned_thresholds.json
+
+      - name: Evaluate existing parking counter on untouched test dates
         run: |
           python 07-smart-parking-counter/scripts/evaluate_pklot.py \
             --dataset-root data/pklot_subset \
             --manifest outputs/pklot_manifest/manifest.jsonl \
+            --config outputs/pklot_tuned_thresholds.json \
+            --evaluation-split test \
             --output outputs/pklot_evaluation.json
 
       - name: Upload dataset card and evaluation
@@ -62,6 +72,7 @@ jobs:
           path: |
             data/pklot_subset/ACQUISITION_CARD.json
             outputs/pklot_manifest/**
+            outputs/pklot_tuned_thresholds.json
             outputs/pklot_evaluation.json
           if-no-files-found: warn
           retention-days: 30
