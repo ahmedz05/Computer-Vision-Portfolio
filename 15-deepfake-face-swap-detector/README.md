@@ -25,18 +25,25 @@ Prepare extracted frames or still images in this structure:
 ```text
 15-deepfake-face-swap-detector/data/deepfake_frames/
   real/
-    real_001.jpg
+    source_video_001/
+      frame_000001.jpg
+      frame_000002.jpg
+    source_video_002/
+      frame_000001.jpg
   fake/
-    fake_001.jpg
+    source_video_101/
+      frame_000001.jpg
+    source_video_102/
+      frame_000001.jpg
 ```
 
-Each class needs at least three images for the simple split helper. For video datasets, split videos by source first, then extract frames into the appropriate class/split folders. The helper below is image-level only and is not safe for splitting frames from the same videos.
+Each immediate subdirectory under `real/` or `fake/` must represent one complete original source video. The preparation script now splits these video folders as indivisible groups. It rejects flat class directories because random frame-level splitting would leak near-duplicate frames across train/validation/test. Each class needs at least three distinct source-video folders.
 
 ```powershell
 python .\15-deepfake-face-swap-detector\prepare_dataset.py --dataset .\15-deepfake-face-swap-detector\data\deepfake_frames --output .\15-deepfake-face-swap-detector\data\manifests
 ```
 
-The CSV format is `image_path,label`, with labels `real` or `fake`. Paths may be absolute or relative to `--dataset-root`.
+The CSV format is `image_path,label,source_video_id`, with labels `real` or `fake`. The training loader reads the required `image_path,label` columns and safely ignores the additional source-video audit column. The preparation step also writes `DATASET_SPLIT_CARD.json` with the video IDs and per-split counts.
 
 ## Train
 
