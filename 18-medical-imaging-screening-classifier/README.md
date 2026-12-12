@@ -115,6 +115,34 @@ python predict.py --input .\data\sample.png --checkpoint .\models\best_model.pt 
 
 For a directory, pass the directory path to `--input`.
 
+## Real benchmark data: PneumoniaMNIST
+
+Project 18 now includes a preparation script for the official MedMNIST PneumoniaMNIST benchmark. It downloads the benchmark through the MedMNIST API and exports its supplied train/validation/test splits into the class-folder layout expected by this project.
+
+Install the project dependencies:
+
+```powershell
+python -m pip install -r .\18-medical-imaging-screening-classifier\requirements.txt
+```
+
+From the portfolio root, prepare the data:
+
+```powershell
+python .\18-medical-imaging-screening-classifier\prepare_medmnist.py --dataset pneumoniamnist --output .\18-medical-imaging-screening-classifier\data\medical_images
+```
+
+Then train and evaluate from the Project 18 directory:
+
+```powershell
+cd .\18-medical-imaging-screening-classifier
+python train.py --data .\data\medical_images --architecture resnet --backbone resnet18 --pretrained --epochs 10 --batch-size 16 --device auto
+python evaluate.py --data .\data\medical_images --checkpoint .\models\best_model.pt --architecture resnet --backbone resnet18 --device auto
+```
+
+The preparation script writes DATASET_CARD.json containing the class mapping, split counts, source, and limitations. It refuses to overwrite an existing output directory unless --force is supplied.
+
+**Important limitations:** PneumoniaMNIST is a small educational benchmark derived from 5,856 pediatric chest X-ray images. The 224-pixel variant is still preprocessed/resized data, not original-resolution scans. The benchmark's official splits are preserved, but this does not establish independent clinical validation, patient-level generalization beyond the published benchmark, or suitability for diagnosis. Review the [MedMNIST terms and dataset details](https://medmnist.com/) and the original source terms before use or redistribution. Cite the MedMNIST v2 paper when reporting results.
+
 ## Grad-CAM
 
 The `medical_screening.gradcam.GradCAM` utility can generate a class-specific activation heatmap from a selected convolutional layer. Select the target layer appropriate to the chosen architecture. A heatmap is a visualization of model sensitivity, not proof that the model has identified medically meaningful evidence.
