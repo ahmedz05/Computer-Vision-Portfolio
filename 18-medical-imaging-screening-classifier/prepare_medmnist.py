@@ -101,6 +101,7 @@ def main() -> None:
             root=str(args.cache_dir),
             download=True,
             as_rgb=True,
+            size=224,
         )
         counts[split_name] = export_split(
             dataset=dataset,
@@ -117,7 +118,7 @@ def main() -> None:
         "class_mapping": class_names,
         "split_counts": counts,
         "split_protocol": "Official MedMNIST train/val/test splits; no re-splitting performed.",
-        "image_note": "PneumoniaMNIST is a 28x28 grayscale benchmark. Project 18 resizes images for model input; this does not restore lost image detail.",
+        "image_note": "This script requests the MedMNIST 224x224 variant. The benchmark images are preprocessed source images, not original-resolution clinical scans.",
         "license_note": "Review MedMNIST terms and the original source dataset terms before use or redistribution. Do not infer commercial redistribution rights from the package download.",
     }
     args.output.mkdir(parents=True, exist_ok=True)
