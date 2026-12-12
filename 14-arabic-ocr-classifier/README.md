@@ -52,6 +52,7 @@ The recognition pipeline consists of:
 ├── notebooks/
 ├── tests/
 ├── train.py
+├── evaluate.py
 ├── predict.py
 ├── requirements.txt
 └── README.md
@@ -132,7 +133,17 @@ Prediction results are saved to `outputs/predictions.json`.
 
 ## Evaluation
 
-The evaluation module supports:
+Run evaluation from the portfolio root:
+
+```powershell
+python .\14-arabic-ocr-classifier\evaluate.py `
+    --data-dir assets/dataset `
+    --checkpoint outputs/best_model.pt `
+    --batch-size 16 `
+    --device auto
+```
+
+The evaluation module reports:
 
 - Character Error Rate (CER)
 - Word Error Rate (WER)

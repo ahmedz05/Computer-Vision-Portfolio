@@ -26,7 +26,7 @@ A computer-vision application that estimates parking-space occupancy by comparin
 ## Project Structure
 
 ```text
-07-smart-parking-occupancy-counter/
+07-smart-parking-counter/
 ├── README.md
 ├── assets/
 ├── outputs/
@@ -53,7 +53,13 @@ A computer-vision application that estimates parking-space occupancy by comparin
 
 ## Usage
 
-Run commands from the repository root.
+Change into the project directory before running the Python example:
+
+```powershell
+cd .\07-smart-parking-counter
+```
+
+Then run the Python example below from that directory:
 
 ```python
 import cv2
@@ -145,5 +151,5 @@ python -m pytest -v
 Run Project 07 tests only:
 
 ```powershell
-python -m pytest 07-smart-parking-occupancy-counter/tests -v
+python -m pytest 07-smart-parking-counter/tests -v
 ```

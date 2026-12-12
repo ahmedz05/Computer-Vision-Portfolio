@@ -49,20 +49,26 @@ def load_model(
 
     selected_device = select_device(device)
 
-    model = create_model(
-        architecture=architecture,
-        num_classes=len(class_names),
-        backbone=backbone,
-    )
-
     checkpoint = torch.load(
         checkpoint_path,
         map_location=selected_device,
         weights_only=True,
     )
 
-    if "model_state_dict" not in checkpoint:
+    if not isinstance(checkpoint, dict) or "model_state_dict" not in checkpoint:
         raise ValueError("Checkpoint is missing model_state_dict.")
+
+    saved_class_names = checkpoint.get("class_names")
+    if saved_class_names is not None and list(saved_class_names) != list(class_names):
+        raise ValueError(
+            "Provided class order does not match the checkpoint class_names."
+        )
+
+    model = create_model(
+        architecture=architecture,
+        num_classes=len(class_names),
+        backbone=backbone,
+    )
 
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(selected_device)

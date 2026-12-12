@@ -1,7 +1,7 @@
 
 # Automatic Document & ID Scanner
 
-**Status:** Initial implementation — automated validation pending.
+**Status:** Core implementation and automated tests are present. Validation with representative real-world images remains pending.
 
 ## Overview
 
