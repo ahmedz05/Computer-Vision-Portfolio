@@ -26,7 +26,7 @@ def prepare(csv_path,root,out):
  if not rows:raise ValueError("No produce annotations")
  if any(len(v)>1 for v in groups.values()):raise ValueError("Item leakage across splits")
  out=Path(out);out.mkdir(parents=True,exist_ok=True)
- (out/"sizes.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows),encoding="utf-8")
+ (out/"sizes.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
  card={"source":"Calibrated produce capture annotations","records":len(rows),"items":len(groups),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"Fruits-360 image labels alone do not establish metric dimensions; use a known reference or calibrated camera setup."}
  (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
