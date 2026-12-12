@@ -29,7 +29,7 @@ PROJECTS = {
     "05": ("05-bubble-sheet-exam-grader", "Tamaulipas OMR answer-sheet images", "https://data.mendeley.com/datasets/djmynjwjpy"),
     "06": ("06-sports-court-perspective", "Basketball Court Lines (Roboflow Universe)", "https://universe.roboflow.com/1109923447-qq-com/basketball-court-lines"),
     "07": ("07-smart-parking-counter", "PKLot", "https://web.inf.ufpr.br/vri/databases/parking-lot-database/"),
-    "08": ("08-fruit-produce-sizer", "Fruits-360", "https://github.com/Horea94/Fruit-Images-Dataset"),
+    "08": ("08-fruit-produce-sizer", "Fruits-360", "https://github.com/fruits-360/fruits-360-100x100"),
     "09": ("09-pilgrim-id-luggage-rectifier", "MIDV-500 + Luggage50", "https://universe.roboflow.com/luggage-dg1f7/luggage50"),
     "10": ("10-hdr-desert-lighting", "Google HDR+ Burst Photography Dataset", "https://hdrplusdata.org/dataset.html"),
     "11": ("11-mini-image-signal-processor", "RAISE RAW Image Dataset", "https://loki.disi.unitn.it/RAISE/"),
@@ -128,6 +128,41 @@ def prepare_culane(project: Path, args) -> None:
     safe_extract_zip(archive, project / "data" / "CULane")
 
 
+
+def prepare_egyptian_currency(project: Path, args) -> None:
+    if not args.allow_large:
+        print("[large dataset] Kaggle currency images may be a multi-GB download. Re-run with --allow-large.")
+        return
+    if not shutil.which("kaggle"):
+        print("Install/configure Kaggle CLI first: python -m pip install kaggle")
+        print("Then place your Kaggle API token in your user profile (not in this repository).")
+        return
+    destination = project / "data" / "egyptian_currency"
+    destination.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "kaggle", "datasets", "download",
+        "-d", "samuelayman/egyptian-new-currency-with-coins",
+        "-p", str(destination), "--unzip",
+    ], check=True)
+
+
+def prepare_fruits360(project: Path, args) -> None:
+    if not args.allow_large:
+        print("[large dataset] Fruits-360 contains 200,201 images in the 100x100 release. Re-run with --allow-large.")
+        return
+    if not shutil.which("git"):
+        print("Git is required. Install Git for Windows and retry.")
+        return
+    destination = project / "data" / "fruits360"
+    if destination.exists():
+        print(f"[skip] destination already exists: {destination}")
+        return
+    subprocess.run([
+        "git", "clone", "--depth", "1",
+        "https://github.com/fruits-360/fruits-360-100x100.git",
+        str(destination),
+    ], check=True)
+
 def prepare_pklot(project: Path, args) -> None:
     if not args.allow_large:
         print("[large dataset] PKLot contains 12,417 high-resolution images. Re-run with --allow-large.")
@@ -215,7 +250,9 @@ def prepare_medmnist(project: Path, args) -> None:
 
 DOWNLOADERS = {
     "02": prepare_culane,
+    "04": prepare_egyptian_currency,
     "07": prepare_pklot,
+    "08": prepare_fruits360,
     "10": prepare_hdrplus,
     "12": prepare_museum,
     "17": prepare_hajj,
