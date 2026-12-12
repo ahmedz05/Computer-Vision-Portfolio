@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 USER_AGENT = "ComputerVisionPortfolio-RealDataSetup/1.0"
 
 PROJECTS = {
-    "01": ("01-document-id-scanner", "MIDV-500", "https://ftp.smartengines.com/midv-500/"),
+    "01": ("01-document-id-scanner", "MIDV-500", "ftp://smartengines.com/midv-500/"),
     "02": ("02-lane-vehicle-edge-detector", "CULane", "https://xingangpan.github.io/projects/CULane.html"),
     "03": ("03-landmark-campus-panorama", "Author-captured overlapping campus photo sequences", "https://purl.stanford.edu/vn158kj2087"),
     "04": ("04-egyptian-currency-coin-counter", "Egyptian New Currency with Coins", "https://www.kaggle.com/datasets/samuelayman/egyptian-new-currency-with-coins"),
@@ -112,6 +112,9 @@ def safe_extract_zip(archive: Path, destination: Path) -> None:
 
 
 def prepare_culane(project: Path, args) -> None:
+    if not args.allow_large:
+        print("[large dataset] CULane contains 133,235 frames. Re-run with --allow-large after reviewing the source page.")
+        return
     if not args.accept_noncommercial:
         print("[terms required] CULane is licensed for non-commercial research/teaching/personal experimentation only.")
         print("Re-run with --accept-noncommercial after reviewing the official terms.")
@@ -126,6 +129,9 @@ def prepare_culane(project: Path, args) -> None:
 
 
 def prepare_pklot(project: Path, args) -> None:
+    if not args.allow_large:
+        print("[large dataset] PKLot contains 12,417 high-resolution images. Re-run with --allow-large.")
+        return
     archive = project / "data" / "PKLot.tar.gz"
     download("http://www.inf.ufpr.br/vri/databases/PKLot.tar.gz", archive)
     print("[extract] PKLot archive (12,417 real parking-lot images; CC BY 4.0 per provider).")
