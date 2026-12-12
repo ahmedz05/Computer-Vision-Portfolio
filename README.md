@@ -111,6 +111,10 @@ python -m pytest .\18-medical-imaging-screening-classifier\tests -v
 - Dataset provenance, licensing, preprocessing, split strategy, metrics, and limitations must be recorded.
 - Large datasets and trained weights are not committed unless their licenses and repository constraints permit it.
 
+## Real dataset sourcing
+
+A project-by-project register of candidate public datasets, original capture requirements, access restrictions, and real-data acceptance criteria is maintained in [DATASET_SOURCES.md](DATASET_SOURCES.md). Dataset links are acquisition leads—not proof of download, permission, or completed validation. Raw datasets remain outside Git unless redistribution is explicitly permitted.
+
 ## Current status
 
 **Core implementations:** 18 / 18.
