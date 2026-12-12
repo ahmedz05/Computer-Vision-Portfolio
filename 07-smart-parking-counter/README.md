@@ -153,3 +153,40 @@ Run Project 07 tests only:
 ```powershell
 python -m pytest 07-smart-parking-counter/tests -v
 ```
+
+## Real Dataset Integration — PKLot
+
+Project 07 includes a preparation script for the original PKLot parking-lot dataset. PKLot provides full parking-lot images with XML annotations containing parking-space polygons and occupied/vacant labels.
+
+### 1. Obtain the dataset
+
+Download PKLot from the [official UFPR dataset page](https://web.inf.ufpr.br/vri/databases/parking-lot-database/) and extract it locally. The archive is approximately 4.6 GB. The dataset page identifies the license as CC BY 4.0; cite Almeida et al. (2015) when using it. Do not commit the archive or extracted images to Git.
+
+The script expects the extracted directory containing the `PUCPR`, `UFPR04`, and `UFPR05` folders. Each lot should contain weather/date directories with matching JPG and XML files.
+
+### 2. Prepare a manifest
+
+From the repository root:
+
+```powershell
+python .\07-smart-parking-counter\scripts\prepare_pklot.py --dataset-root "D:\\datasets\\PKLot\\PKLot" --output-dir .\07-smart-parking-counter\data\pklot_manifest
+```
+
+The script:
+- Parses each image's matching XML file.
+- Validates every parking-space contour against the image dimensions.
+- Records occupancy labels, camera/lot, weather, and capture date.
+- Assigns complete capture dates to train/validation/test partitions within each parking lot to reduce temporal leakage.
+- Writes `manifest.jsonl` and `DATASET_CARD.json` without copying or modifying the source dataset.
+
+At least three distinct capture dates are required per parking-lot camera so that all three splits can be represented.
+
+### 3. Run the preparation tests
+
+```powershell
+python -m pytest .\07-smart-parking-counter\tests\test_prepare_pklot.py -v
+```
+
+### Evaluation status
+
+The preparation pipeline is code for indexing and validating real PKLot annotations. It does **not** train a model or claim real-data accuracy. The existing occupancy implementation compares a current image against an empty reference; a separate benchmark adapter is still required to evaluate that reference-based method fairly against PKLot labels. PKLot was captured at Brazilian university parking lots, so it does not establish performance on Cairo parking environments.
