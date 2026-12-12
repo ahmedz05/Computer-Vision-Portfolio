@@ -46,7 +46,9 @@ jobs:
           python 14-arabic-ocr-classifier/train.py \
             --data-dir data/saqr \
             --epochs 5 \
-            --batch-size 16 \
+            --batch-size 8 \
+            --image-height 64 \
+            --image-width 1280 \
             --device cpu
 
       - name: Evaluate CER and WER on the preserved writer-independent test set
@@ -54,7 +56,7 @@ jobs:
           python 14-arabic-ocr-classifier/evaluate.py \
             --data-dir data/saqr \
             --checkpoint outputs/best_model.pt \
-            --batch-size 16 \
+            --batch-size 8 \
             --device cpu \
             --output outputs/saqr_evaluation.json
 
