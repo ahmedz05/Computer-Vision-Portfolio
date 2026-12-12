@@ -26,7 +26,7 @@ def prepare(csv_path,root,out):
   if len({x["exposure_ev"] for x in items})<2:raise ValueError(f"Scene {scene} needs at least two distinct exposures")
  rows=[{"scene_id":k,"frames":v,"split":v[0]["split"]} for k,v in sorted(scenes.items())]
  out=Path(out);out.mkdir(parents=True,exist_ok=True)
- (out/"brackets.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows),encoding="utf-8")
+ (out/"brackets.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
  card={"source":"User-captured or licensed exposure-bracket sequences","scenes":len(rows),"frames":sum(len(x["frames"]) for x in rows),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"note":"Keep all exposures of a scene together. Report alignment failures and fusion metrics against a declared reference or no-reference protocol."}
  (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
