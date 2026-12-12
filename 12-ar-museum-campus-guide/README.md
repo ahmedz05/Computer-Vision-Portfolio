@@ -124,3 +124,8 @@ python .\12-ar-museum-campus-guide\evaluate_met_exhibits.py --manifest .\12-ar-m
 The split is by object ID, so all images of one object stay together. The primary image is the registered reference; alternate official photos are queries. The report includes correct identification rate, wrong recognitions, non-recognitions, precision, recall, and geometric inlier ratios.
 
 **Limitations:** these are official museum photographs, not visitor phone captures. The benchmark tests multi-view image retrieval, not mobile AR world tracking, pose stability, or robustness to arbitrary gallery lighting and occlusion. Raw images remain in the ignored local data folder and are not committed to Git.
+
+
+### First Met multi-view run
+
+The initial 40-object subset registered 40 primary reference images and evaluated six alternate-view test images. The existing ORB/Hamming/RANSAC recognizer returned zero recognized matches. This is a useful negative result: the current local-feature baseline does not transfer reliably to these official multi-view artifact photographs. A stronger retrieval representation is needed before claiming recognition performance.
