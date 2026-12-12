@@ -17,7 +17,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 
-SOURCE_URL = "https://web.inf.ufpr.br/vri/databases/PKLot.tar.gz"
+SOURCE_URL = "http://www.inf.ufpr.br/vri/databases/PKLot.tar.gz"
 LOT_NAMES = {"PUCPR", "UFPR04", "UFPR05"}
 WEATHER_NAMES = {"Cloudy", "Rainy", "Sunny"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
