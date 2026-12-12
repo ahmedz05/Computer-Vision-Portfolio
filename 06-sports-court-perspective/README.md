@@ -138,3 +138,12 @@ Project-specific tests:
 ```powershell
 python -m pytest 06-sports-court-perspective/tests -v
 ```
+
+
+## Tennis Court Keypoints Dataset (external benchmark candidate)
+
+The project now includes a range-based inventory tool for the public [Tennis Court Keypoints Dataset](https://huggingface.co/datasets/Gholamreza/tennis_court_keypoints_dataset): 8,841 images, 14 annotated court points per image, and 1280×720 resolution. The dataset mirror declares MIT, but its source README says the frames were extracted from YouTube tournament highlights; source-video rights may vary.
+
+The ZIP is 7.25 GB, so the inventory workflow uses HTTP range requests to inspect file paths and small annotation files without downloading image pixels. After the schema is confirmed, a bounded validation subset can be extracted to compare the existing Hough line detector against court-line segments derived from the 14 keypoints.
+
+**Split limitation:** the provider documents a 75/25 train/validation split but does not document grouping by source video. Treat the validation set as potentially frame-correlated. This can test line-localization behavior, not independent video generalization or a learned 14-keypoint detector.
