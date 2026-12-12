@@ -63,7 +63,7 @@ def download_image(url: str, path: Path) -> bool:
 
 def assign_object_splits(records: list[dict], seed: int = 42) -> list[dict]:
     if len(records) < 6:
-        raise ValueError("At least 6 multi-view objects are required for object-level splits")
+        raise ValueError("at least 6 multi-view objects are required for object-level splits")
     shuffled = list(records)
     random.Random(seed).shuffle(shuffled)
     count = len(shuffled)
