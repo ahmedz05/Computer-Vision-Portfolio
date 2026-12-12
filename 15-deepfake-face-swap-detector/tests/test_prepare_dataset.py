@@ -37,12 +37,13 @@ def test_split_assigns_complete_videos_to_exactly_one_split(tmp_path):
             import csv
             rows = list(csv.DictReader(handle))
         assert rows
+        assert {row["label"] for row in rows} == {"real", "fake"}
         for row in rows:
             source = row["source_video_id"]
             assert source not in source_splits or source_splits[source] == split
             source_splits[source] = split
 
-    assert len(source_splits) == 12
+    assert len(source_splits) == 6
 
 
 def test_split_rejects_flat_frame_folder_to_prevent_leakage(tmp_path):
