@@ -50,6 +50,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wild-omr-acquisition-inventory
-          path: outputs/wild_omr_inventory.json
+          path: |
+            outputs/wild_omr_inventory.json
+            data/wild_omr/wild-omr-release/README.md
+            data/wild_omr/wild-omr-release/LICENSE-DATA
+            data/wild_omr/wild-omr-release/LICENSE-CODE
+            data/wild_omr/wild-omr-release/metadata.csv
+            data/wild_omr/wild-omr-release/protocol/answer_keys.json
+            data/wild_omr/wild-omr-release/protocol/template_geometry.json
+            data/wild_omr/wild-omr-release/code/align.py
+            data/wild_omr/wild-omr-release/code/ingest.py
+            data/wild_omr/wild-omr-release/code/pipeline.py
+            data/wild_omr/wild-omr-release/code/evaluate.py
           if-no-files-found: warn
           retention-days: 30
