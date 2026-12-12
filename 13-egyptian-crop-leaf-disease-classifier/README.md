@@ -332,3 +332,32 @@ GitHub: https://github.com/ahmedz05
 
 This project is an experimental computer vision and machine-learning system. Its predictions are not a substitute for professional agricultural inspection or diagnosis.
 ```
+
+
+## PlantDoc field-condition benchmark
+
+A reproducible acquisition and evaluation path is included for the public [PlantDoc field-condition dataset](https://huggingface.co/datasets/geraldmc/plantdoc-full).
+
+The pinned mirror contains 2,578 images across 28 classes. The acquisition script preserves the provider's test partition and creates a stratified validation partition only from provider training images.
+
+Install the optional acquisition dependency:
+
+```powershell
+python -m pip install datasets
+```
+
+Download and prepare the dataset:
+
+```powershell
+python .\13-egyptian-crop-leaf-disease-classifier\prepare_plantdoc.py --output .\13-egyptian-crop-leaf-disease-classifier\data\plantdoc
+```
+
+Train the existing Project 13 CNN and evaluate on the preserved provider test partition:
+
+```powershell
+python .\13-egyptian-crop-leaf-disease-classifier\run_plantdoc_benchmark.py --manifest .\13-egyptian-crop-leaf-disease-classifier\data\plantdoc\manifest.json --output .\outputs\plantdoc --epochs 3 --batch-size 32 --image-size 128 --device cpu
+```
+
+The benchmark report, confusion matrix, and training history are saved under `outputs/plantdoc`. Raw images remain in the ignored `data/plantdoc` folder and are not committed to Git.
+
+**Rights and domain limitations:** the curated mirror declares CC BY 4.0, but PlantDoc images were web-scraped and the mirror's declaration does not independently resolve image-level copyright for every sample. Do not redistribute the downloaded images. PlantDoc is a field-condition benchmark, not an Egyptian dataset; it cannot establish Egyptian crop or local disease performance.
