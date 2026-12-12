@@ -33,6 +33,17 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 15,
     ordered_labels = [
         label for label, _ in sorted(class_to_idx.items(), key=lambda item: item[1])
     ]
+    untrained_classes = [label for label in ordered_labels if train_counts[label] == 0]
+    if untrained_classes:
+        raise ValueError(
+            f"PlantDoc classes have no training examples: {untrained_classes}"
+        )
+    test_counts = Counter(
+        item["label"] for item in manifest["splits"]["test"]
+    )
+    classes_without_test_support = [
+        label for label in ordered_labels if test_counts[label] == 0
+    ]
     sample_count = sum(train_counts.values())
     class_weights = torch.tensor(
         [
@@ -82,6 +93,7 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 15,
         "best_epoch": trained["best_epoch"],
         "best_validation_loss": trained["best_validation_loss"],
         "class_count": len(class_to_idx),
+        "classes_without_test_support": classes_without_test_support,
         "class_weighted_training": True,
         "training_epochs_requested": epochs,
         "train_samples": len(loaders["train"].dataset),
