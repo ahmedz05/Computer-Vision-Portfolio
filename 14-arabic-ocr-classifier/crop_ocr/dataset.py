@@ -5,6 +5,15 @@ from pathlib import Path
 import torch
 from torch.utils.data import Dataset
 
+DEFAULT_ARABIC_CHARACTERS = (
+    "ابتثجحخدذرزسشصضطظعغفقكلمنهويىةءآأإؤئ"
+    "پچژگڤڨ"
+    "٠١٢٣٤٥٦٧٨٩0123456789"
+    "ـًٌٍَُِّْٰ"
+    " ،؛؟٫٬.:;!?-_/()[]{}\"'…"
+)
+
+
 from crop_ocr.preprocessing import (
     DEFAULT_HEIGHT,
     DEFAULT_WIDTH,
@@ -56,17 +65,16 @@ def load_annotations(csv_path):
     return records
 
 
-def build_vocabulary(texts):
+def build_vocabulary(texts, extra_characters=""):
     """Create a deterministic character-to-index mapping.
 
     Index 0 is reserved for the CTC blank token.
     """
 
-    characters = sorted({
-        character
-        for text in texts
-        for character in text
-    })
+    characters = sorted(
+        {character for text in texts for character in text}
+        | set(extra_characters)
+    )
 
     if not characters:
         raise ValueError("Cannot build a vocabulary from empty text.")
