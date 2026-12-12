@@ -75,6 +75,7 @@ def run(manifest_path: Path, output_dir: Path, epochs: int = 3,
             "This benchmark is not an agricultural diagnosis.",
             "The mirror declares CC BY 4.0, but web-scraped image-level copyright provenance may vary.",
             "The provider test partition is preserved; validation is stratified from provider training data.",
+            "One upstream class has only two training images and no provider test images; its test support is zero.",
         ],
     }
     output_dir.mkdir(parents=True, exist_ok=True)
