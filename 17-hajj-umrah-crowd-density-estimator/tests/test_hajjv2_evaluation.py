@@ -45,7 +45,7 @@ def test_regression_metrics():
     metrics = regression_metrics([100, 200, 300], [110, 180, 330])
     assert metrics["frames_evaluated"] == 3
     assert metrics["mae"] == pytest.approx(20.0)
-    assert metrics["rmse"] == pytest.approx(np.sqrt(700))
+    assert metrics["rmse"] == pytest.approx(np.sqrt(1400 / 3))
     assert metrics["mean_error_bias"] == pytest.approx(0.0)
     assert metrics["within_10_percent"] == pytest.approx(1.0)
 
