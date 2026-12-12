@@ -262,7 +262,19 @@ Macro metrics treat each class equally, while weighted metrics account for class
 
 ---
 
-## 9. Testing
+## 9. Source-Group-Aware Dataset Splits
+
+For annotations exported from PlantVillage, PlantDoc, or a documented local collection, prepare a CSV with `image_path,label,group_id`. The `group_id` must identify the independent source unit (for example, plant, field/capture session, or original image before augmentation); do not invent IDs from filenames unless the dataset documentation supports that mapping.
+
+```powershell
+python 13-egyptian-crop-leaf-disease-classifier/prepare_group_splits.py `
+    --annotations data/leaf_annotations.csv `
+    --output data/leaf_group_splits
+```
+
+The script keeps each group in one split, checks that every class appears in train/validation/test, and writes a `SPLIT_CARD.json`. It does not download datasets or establish their licensing.
+
+## 10. Testing
 
 Run the Project 13 test suite:
 
@@ -282,7 +294,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 10. Current Limitations
+## 11. Current Limitations
 
 - Real agricultural dataset integration is pending.
 - Model training on genuine crop images has not yet been validated.
@@ -293,7 +305,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 11. Future Development
+## 12. Future Development
 
 - Integrate a documented crop-disease dataset.
 - Add Egyptian crop-specific image collections.
@@ -306,7 +318,7 @@ These tests validate software behavior using unit tests and synthetic fixtures. 
 
 ---
 
-## 12. Author
+## 13. Author
 
 **Ahmed Zahran**
 
@@ -320,3 +332,37 @@ GitHub: https://github.com/ahmedz05
 
 This project is an experimental computer vision and machine-learning system. Its predictions are not a substitute for professional agricultural inspection or diagnosis.
 ```
+
+
+## PlantDoc field-condition benchmark
+
+A reproducible acquisition and evaluation path is included for the public [PlantDoc field-condition dataset](https://huggingface.co/datasets/geraldmc/plantdoc-full).
+
+The pinned mirror contains 2,578 images across 28 classes. The acquisition script preserves the provider's test partition and creates a stratified validation partition only from provider training images.
+
+Install the optional acquisition dependency:
+
+```powershell
+python -m pip install datasets
+```
+
+Download and prepare the dataset:
+
+```powershell
+python .\13-egyptian-crop-leaf-disease-classifier\prepare_plantdoc.py --output .\13-egyptian-crop-leaf-disease-classifier\data\plantdoc
+```
+
+Train the existing Project 13 CNN and evaluate on the preserved provider test partition:
+
+```powershell
+python .\13-egyptian-crop-leaf-disease-classifier\run_plantdoc_benchmark.py --manifest .\13-egyptian-crop-leaf-disease-classifier\data\plantdoc\manifest.json --output .\outputs\plantdoc --epochs 3 --batch-size 32 --image-size 128 --device cpu
+```
+
+The benchmark report, confusion matrix, and training history are saved under `outputs/plantdoc`. Raw images remain in the ignored `data/plantdoc` folder and are not committed to Git.
+
+**Rights and domain limitations:** the curated mirror declares CC BY 4.0, but PlantDoc images were web-scraped and the mirror's declaration does not independently resolve image-level copyright for every sample. Do not redistribute the downloaded images. PlantDoc is a field-condition benchmark, not an Egyptian dataset; it cannot establish Egyptian crop or local disease performance.
+
+
+### First PlantDoc run
+
+The initial 3-epoch CPU baseline scored 9.7% accuracy and 5.4% macro-F1 on the preserved provider test split. This is not a useful final classifier. A longer rerun now uses 15 epochs, 224px inputs, class-weighted cross-entropy, and early stopping. One upstream class has only two training images and no provider test examples; that limitation is recorded in the dataset card.

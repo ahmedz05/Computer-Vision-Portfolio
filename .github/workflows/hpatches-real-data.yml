@@ -1,0 +1,71 @@
+name: HPatches Panorama Geometry Benchmark
+
+concurrency:
+  group: hpatches-real-data-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "03-landmark-campus-panorama/prepare_hpatches.py"
+      - "03-landmark-campus-panorama/evaluate_hpatches.py"
+      - "03-landmark-campus-panorama/prepare_pairs.py"
+      - "03-landmark-campus-panorama/src/**"
+      - ".github/workflows/hpatches-real-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hpatches-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image processing dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy opencv-python-headless
+
+      - name: Download HPatches and prepare scene-disjoint homography pairs
+        run: |
+          python 03-landmark-campus-panorama/prepare_hpatches.py \
+            --output 03-landmark-campus-panorama/data/hpatches \
+            --max-sequences 50 \
+            --archive /tmp/hpatches-sequences-release.zip
+
+      - name: Validate image pairs and create train/val/test manifests
+        run: |
+          python 03-landmark-campus-panorama/prepare_pairs.py \
+            --annotations 03-landmark-campus-panorama/data/hpatches/pairs.csv \
+            --root 03-landmark-campus-panorama/data/hpatches \
+            --output outputs/hpatches_manifest
+
+      - name: Evaluate existing panorama homography pipeline on held-out scenes
+        run: |
+          python 03-landmark-campus-panorama/evaluate_hpatches.py \
+            --manifest outputs/hpatches_manifest/test.jsonl \
+            --root 03-landmark-campus-panorama/data/hpatches \
+            --output outputs/hpatches_evaluation.json
+
+      - name: Upload dataset card and aggregate geometry metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpatches-panorama-geometry-evaluation
+          path: |
+            03-landmark-campus-panorama/data/hpatches/DATASET_CARD.json
+            outputs/hpatches_manifest/**
+            outputs/hpatches_evaluation.json
+          if-no-files-found: warn
+          retention-days: 30

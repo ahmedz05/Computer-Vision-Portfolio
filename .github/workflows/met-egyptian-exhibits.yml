@@ -1,0 +1,69 @@
+name: Met Egyptian Exhibits Real-Image Benchmark
+
+concurrency:
+  group: met-egyptian-exhibits-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "12-ar-museum-campus-guide/download_met_egyptian_exhibits.py"
+      - "12-ar-museum-campus-guide/evaluate_met_exhibits.py"
+      - "12-ar-museum-campus-guide/src/**"
+      - ".github/workflows/met-egyptian-exhibits.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  met-egyptian-exhibits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image processing dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy opencv-python-headless
+
+      - name: Download CC0 Egyptian exhibit references and alternate views
+        run: |
+          python 12-ar-museum-campus-guide/download_met_egyptian_exhibits.py \
+            --output 12-ar-museum-campus-guide/data/met_egyptian \
+            --max-objects 40 \
+            --max-query-images 1
+
+      - name: Validate exhibit catalog paths and object-level splits
+        run: |
+          python 12-ar-museum-campus-guide/prepare_exhibit_catalog.py \
+            --annotations 12-ar-museum-campus-guide/data/met_egyptian/exhibits.csv \
+            --root 12-ar-museum-campus-guide/data/met_egyptian \
+            --output outputs/met_catalog
+
+      - name: Evaluate existing ORB and RANSAC recognizer on alternate object views
+        run: |
+          python 12-ar-museum-campus-guide/evaluate_met_exhibits.py \
+            --manifest 12-ar-museum-campus-guide/data/met_egyptian/manifest.jsonl \
+            --output outputs/met_retrieval_evaluation.json
+
+      - name: Upload dataset card and aggregate recognition metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: met-egyptian-exhibits-evaluation
+          path: |
+            12-ar-museum-campus-guide/data/met_egyptian/DATASET_CARD.json
+            outputs/met_catalog/**
+            outputs/met_retrieval_evaluation.json
+          if-no-files-found: warn
+          retention-days: 30

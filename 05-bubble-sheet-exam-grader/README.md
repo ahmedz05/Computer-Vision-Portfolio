@@ -94,3 +94,24 @@ python -m pytest -v
 The configurable OMR pipeline, answer classification, grading logic, and synthetic-image tests are implemented.
 
 Real answer-sheet scans and template calibration remain pending.
+
+
+## Wild-OMR public benchmark acquisition
+
+[Wild-OMR](https://zenodo.org/records/21710005) provides 769 released phone-camera captures of 30 anonymous, synthetically keyed answer sheets, including flat, dim, glare, tilted, and hand-held conditions. Images, annotations, metadata, and predictions are CC BY 4.0; code is MIT. The archive is about 1.9 GB.
+
+The branch adds an acquisition workflow that downloads the archive and inventories image, CSV, JSON, and documentation files without committing the dataset. The inventory is used to map the provider's sheet IDs, answer keys, QR identifiers, capture conditions, and layout metadata to this project's configurable bubble grid.
+
+The dataset is not yet considered evaluated. The existing grader requires calibrated grid coordinates and four sheet corners; per-question accuracy will only be reported after those fields are mapped and the pipeline is run on the provider's held-out captures.
+
+
+### Wild-OMR acquisition findings
+
+The public release was downloaded and inventoried successfully: 769 image captures, 30 anonymous answer sheets, 40 questions per sheet, five options per question, and accompanying `metadata.csv`, `answer_keys.json`, and `template_geometry.json`. The metadata includes device, capture condition, lighting, tilt, surface, and quality flags. The benchmark maps the released fiducials and explicit per-question bubble centers to the existing `measure_bubble` scorer; no guessed rectangular grid or fabricated answer key is used.
+
+
+### Wild-OMR held-out evaluation
+
+The acquisition workflow now runs a real benchmark on 10 held-out sheets (five validation, five test), stratified by the release's clean/erase/faint scenarios. All images from one sheet stay in the same split. The dataset authors' MIT-licensed code is used for sheet localization, dewarping, and rectification; Project 05's own Otsu + `measure_bubble` scoring then reads the exact published bubble coordinates. Its fill threshold is selected on validation sheets only and evaluated on untouched test sheets. The authors' complete reader is reported as a reference baseline.
+
+This isolates Project 05's bubble-scoring stage from its own sheet-localization stage. The report includes question accuracy, exact-sheet accuracy, referral rate, erasure-decoy pick rate, and breakdowns by capture condition, lighting, device, and scenario. Raw images are not committed or uploaded as workflow artifacts.

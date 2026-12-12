@@ -1,0 +1,79 @@
+name: Wild-OMR Dataset Acquisition
+
+concurrency:
+  group: wild-omr-acquisition-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "05-bubble-sheet-exam-grader/scripts/inventory_wild_omr.py"
+      - "05-bubble-sheet-exam-grader/tests/test_inventory_wild_omr.py"
+      - ".github/workflows/wild-omr-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wild-omr-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download public Wild-OMR archive
+        run: |
+          mkdir -p data/wild_omr outputs
+          curl --fail --location --retry 3 --retry-delay 5 \
+            "https://zenodo.org/records/21710005/files/wild-omr-release.zip?download=1" \
+            --output /tmp/wild-omr-release.zip
+          unzip -q /tmp/wild-omr-release.zip -d data/wild_omr
+          rm /tmp/wild-omr-release.zip
+
+      - name: Inventory image and annotation files
+        run: |
+          python 05-bubble-sheet-exam-grader/scripts/inventory_wild_omr.py \
+            --root data/wild_omr \
+            --output outputs/wild_omr_inventory.json
+
+      - name: Install evaluation dependencies
+        run: python -m pip install numpy scipy opencv-python-headless
+
+      - name: Evaluate Project 05 bubble scorer on sheet-disjoint test split
+        run: |
+          python 05-bubble-sheet-exam-grader/scripts/evaluate_wild_omr.py \
+            --dataset-root data/wild_omr/wild-omr-release \
+            --manifest outputs/wild_omr_manifest.jsonl \
+            --output outputs/wild_omr_evaluation.json
+
+      - name: Upload non-image inventory and aggregate evaluation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wild-omr-acquisition-inventory
+          path: |
+            outputs/wild_omr_inventory.json
+            outputs/wild_omr_manifest.jsonl
+            outputs/wild_omr_evaluation.json
+            outputs/WILD_OMR_DATASET_CARD.json
+            data/wild_omr/wild-omr-release/README.md
+            data/wild_omr/wild-omr-release/LICENSE-DATA
+            data/wild_omr/wild-omr-release/LICENSE-CODE
+            data/wild_omr/wild-omr-release/metadata.csv
+            data/wild_omr/wild-omr-release/protocol/answer_keys.json
+            data/wild_omr/wild-omr-release/protocol/template_geometry.json
+            data/wild_omr/wild-omr-release/code/align.py
+            data/wild_omr/wild-omr-release/code/ingest.py
+            data/wild_omr/wild-omr-release/code/pipeline.py
+            data/wild_omr/wild-omr-release/code/evaluate.py
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,67 @@
+name: PlantDoc Real-Data Benchmark
+
+concurrency:
+  group: plantdoc-real-data-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "13-egyptian-crop-leaf-disease-classifier/prepare_plantdoc.py"
+      - "13-egyptian-crop-leaf-disease-classifier/run_plantdoc_benchmark.py"
+      - "13-egyptian-crop-leaf-disease-classifier/crop_disease/**"
+      - ".github/workflows/plantdoc-real-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plantdoc-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install numpy Pillow scikit-learn matplotlib datasets
+
+      - name: Download PlantDoc and prepare preserved splits
+        run: |
+          python 13-egyptian-crop-leaf-disease-classifier/prepare_plantdoc.py \
+            --output 13-egyptian-crop-leaf-disease-classifier/data/plantdoc
+
+      - name: Train Project 13 and evaluate on provider test split
+        run: |
+          python 13-egyptian-crop-leaf-disease-classifier/run_plantdoc_benchmark.py \
+            --manifest 13-egyptian-crop-leaf-disease-classifier/data/plantdoc/manifest.json \
+            --output outputs/plantdoc \
+            --epochs 15 \
+            --batch-size 32 \
+            --image-size 224 \
+            --device cpu
+
+      - name: Upload dataset card, metrics, and confusion matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plantdoc-real-data-evaluation
+          path: |
+            13-egyptian-crop-leaf-disease-classifier/data/plantdoc/DATASET_CARD.json
+            outputs/plantdoc/**
+          if-no-files-found: warn
+          retention-days: 30

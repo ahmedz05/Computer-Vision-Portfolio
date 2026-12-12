@@ -1,0 +1,70 @@
+name: MIDV-500 Document Scanner Benchmark
+
+concurrency:
+  group: midv500-real-data-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "01-document-id-scanner/download_midv_subset.py"
+      - "01-document-id-scanner/evaluate_midv.py"
+      - "01-document-id-scanner/prepare_midv_manifest.py"
+      - "01-document-id-scanner/src/**"
+      - ".github/workflows/midv500-real-data.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  midv500-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OpenCV and NumPy
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy opencv-python-headless
+
+      - name: Download selected MIDV-500 document types and annotations
+        run: |
+          python 01-document-id-scanner/download_midv_subset.py \
+            --output 01-document-id-scanner/data/midv500
+
+      - name: Prepare document and video-disjoint manifests
+        run: |
+          python 01-document-id-scanner/prepare_midv_manifest.py \
+            --annotations 01-document-id-scanner/data/midv500/annotations.csv \
+            --root 01-document-id-scanner/data/midv500 \
+            --output outputs/midv_manifest
+
+      - name: Evaluate contour scanner on held-out frames
+        run: |
+          python 01-document-id-scanner/evaluate_midv.py \
+            --manifest outputs/midv_manifest/test.jsonl \
+            --root 01-document-id-scanner/data/midv500 \
+            --output outputs/midv_evaluation.json \
+            --max-frames-per-video 5
+
+      - name: Upload dataset card and aggregate geometry metrics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: midv500-document-scanner-evaluation
+          path: |
+            01-document-id-scanner/data/midv500/DATASET_CARD.json
+            outputs/midv_manifest/**
+            outputs/midv_evaluation.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -102,3 +102,30 @@ database.save("outputs/exhibits.json")
 ## Validation
 
 Automated tests use controlled synthetic images and geometric fixtures. Real-world validation with photographs from different viewpoints and lighting conditions is a separate evaluation milestone.
+
+
+## Met Open Access Egyptian exhibit benchmark
+
+The branch includes a downloader for The Metropolitan Museum of Art's public Open Access API. It selects Egyptian Art department records marked `isPublicDomain=true`, downloads one primary reference photograph and an alternate official photograph of each object, and records the object's title, period, date, medium, and gallery when available. The Met's public-domain images and collection metadata are CC0.
+
+Download a bounded multi-view subset and validate the catalog:
+
+```powershell
+python .\12-ar-museum-campus-guide\download_met_egyptian_exhibits.py --output .\12-ar-museum-campus-guide\data\met_egyptian --max-objects 40 --max-query-images 1
+python .\12-ar-museum-campus-guide\prepare_exhibit_catalog.py --annotations .\12-ar-museum-campus-guide\data\met_egyptian\exhibits.csv --root .\12-ar-museum-campus-guide\data\met_egyptian --output .\outputs\met_catalog
+```
+
+Evaluate the existing ORB/Hamming/RANSAC recognizer on the additional image views:
+
+```powershell
+python .\12-ar-museum-campus-guide\evaluate_met_exhibits.py --manifest .\12-ar-museum-campus-guide\data\met_egyptian\manifest.jsonl --output .\outputs\met_retrieval_evaluation.json
+```
+
+The split is by object ID, so all images of one object stay together. The primary image is the registered reference; alternate official photos are queries. The report includes correct identification rate, wrong recognitions, non-recognitions, precision, recall, and geometric inlier ratios.
+
+**Limitations:** these are official museum photographs, not visitor phone captures. The benchmark tests multi-view image retrieval, not mobile AR world tracking, pose stability, or robustness to arbitrary gallery lighting and occlusion. Raw images remain in the ignored local data folder and are not committed to Git.
+
+
+### First Met multi-view run
+
+The initial 40-object subset registered 40 primary reference images and evaluated six alternate-view test images. The existing ORB/Hamming/RANSAC recognizer returned zero recognized matches. This is a useful negative result: the current local-feature baseline does not transfer reliably to these official multi-view artifact photographs. A stronger retrieval representation is needed before claiming recognition performance.

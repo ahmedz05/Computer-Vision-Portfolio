@@ -136,3 +136,12 @@ python -m pytest -v
 - Camera calibration and lens-distortion correction.
 - Multi-view measurement for estimating volume.
 - Produce grading based on size and shape.
+
+
+## PFuji-Size 3D point-cloud benchmark
+
+The project now includes an acquisition and schema-inventory workflow for [PFuji-Size](https://zenodo.org/records/4723302), which provides 615 in-field Fuji apples plus 25 laboratory apples with segmented 3D point clouds and measured diameter ground truth. The workflow downloads only the 229 MB apple point-cloud archive and the 45.6 KB ground-truth file; it deliberately skips the 27.2 GB raw-photo archive.
+
+**Licence:** CC BY-NC-SA 4.0. Use is restricted to research/education and non-commercial purposes; attribution and share-alike terms apply. This is an external 3D sizing benchmark and does not directly validate the existing calibrated 2D image pipeline or Egyptian produce measurements.
+
+The first workflow verifies the published MD5 checksums and inspects the point-cloud file format and ground-truth schema. A follow-on evaluator will preserve specimen/tree grouping and compare robust 3D diameter estimates against the measured ground truth.

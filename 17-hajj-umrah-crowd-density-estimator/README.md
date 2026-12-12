@@ -58,3 +58,13 @@ This project does not identify or track individual people.
 python -m pytest ".\17-hajj-umrah-crowd-density-estimator\tests" -v
 python -m pytest -v
 ```
+
+## Point-annotation manifest preparation
+
+For a JHU-CROWD++ annotation export normalized to CSV columns `image_path,width,height,split,point_x,point_y`, convert the point rows into one image-level JSONL record. Include a blank point pair for images with no annotated heads and preserve the provider's official split.
+
+```powershell
+python ".\\17-hajj-umrah-crowd-density-estimator\\prepare_point_manifests.py" --annotations "D:\\datasets\\jhu\\points.csv" --output ".\\17-hajj-umrah-crowd-density-estimator\\data\\crowd_manifests"
+```
+
+This is a normalized CSV adapter, not a parser for every provider archive. JHU-CROWD++ terms restrict use to academic and non-commercial purposes; review the current agreement before obtaining or using it. Source: https://www.crowd-counting.com/terms-of-use.html

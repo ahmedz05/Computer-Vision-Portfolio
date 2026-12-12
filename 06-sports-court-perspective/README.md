@@ -138,3 +138,30 @@ Project-specific tests:
 ```powershell
 python -m pytest 06-sports-court-perspective/tests -v
 ```
+
+
+## Tennis Court Keypoints Dataset (external benchmark candidate)
+
+The project now includes a range-based inventory tool for the public [Tennis Court Keypoints Dataset](https://huggingface.co/datasets/Gholamreza/tennis_court_keypoints_dataset): 8,841 images, 14 annotated court points per image, and 1280×720 resolution. The dataset mirror declares MIT, but its source README says the frames were extracted from YouTube tournament highlights; source-video rights may vary.
+
+The ZIP is 7.25 GB, so the inventory workflow uses HTTP range requests to inspect file paths and small annotation files without downloading image pixels. After the schema is confirmed, a bounded validation subset can be extracted to compare the existing Hough line detector against court-line segments derived from the 14 keypoints.
+
+**Split limitation:** the provider documents a 75/25 train/validation split but does not document grouping by source video. Treat the validation set as potentially frame-correlated. This can test line-localization behavior, not independent video generalization or a learned 14-keypoint detector.
+
+
+### Video-disjoint subset and line-support evaluation
+
+The follow-on adapter merges the provider's `data_train.json` and `data_val.json`, derives source video IDs from frame IDs, and creates new train/validation/test splits by video rather than trusting the provider's frame-level split. It extracts only five evenly spaced frames from each of 60 selected source videos using HTTP range reads from the pinned archive revision.
+
+The existing Canny/Hough detector is evaluated against nine court-line segments derived from the 14 ordered keypoints. The report includes ground-truth line recall, predicted-line precision, and line-support F1. This is a classical line-support metric, not a learned keypoint detector score.
+
+```powershell
+python .\06-sports-court-perspective\prepare_tennis_subset.py --output .\06-sports-court-perspective\data\tennis_subset --max-videos 60 --frames-per-video 5
+python .\06-sports-court-perspective\prepare_court_manifest.py --annotations .\06-sports-court-perspective\data\tennis_subset\annotations.csv --root .\06-sports-court-perspective\data\tennis_subset --output .\outputs\tennis_court_manifest
+python .\06-sports-court-perspective\evaluate_tennis_court.py --manifest .\outputs\tennis_court_manifest\court_frames.jsonl --root .\06-sports-court-perspective\data\tennis_subset --split test --output .\outputs\tennis_court_evaluation.json
+```
+
+
+### First Hough baseline and tuning
+
+The first video-disjoint test run evaluated 45 frames from nine held-out source videos. The default Hough detector achieved 97.1% ground-truth line recall but only 12.5% predicted-line precision (line-support F1 21.8%); it emitted roughly 1,700 line segments per frame, so false positives dominate. The workflow now sweeps Hough threshold, minimum line length, and maximum line gap on validation videos only, then evaluates the selected configuration on untouched test videos.

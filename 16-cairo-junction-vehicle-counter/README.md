@@ -58,3 +58,13 @@ The parser supports common raw YOLOv8 output layouts, not YOLOv5 objectness outp
 python -m pytest ".\16-cairo-junction-vehicle-counter\tests" -v
 python -m pytest -v
 ```
+
+## UA-DETRAC annotation preparation
+
+The adapter reads the official train/test XML annotation directories and preserves their sequence-level split. It exports per-frame vehicle boxes, class labels, and track IDs to JSONL without copying raw images.
+
+```powershell
+python ".\\16-cairo-junction-vehicle-counter\\prepare_detrac.py" --dataset-root "D:\\datasets\\UA-DETRAC" --output ".\\16-cairo-junction-vehicle-counter\\data\\ua_detrac_manifests"
+```
+
+The dataset uses car, bus, van, and others categories. This conversion does not run the detector/tracker or establish Cairo performance. Source format reference: https://github.com/DerekGloudemans/UA-Detrac-utils

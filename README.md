@@ -124,3 +124,10 @@ A project-by-project register of candidate public datasets, original capture req
 **Real-world validation:** Pending for projects that require external photographs, video, calibration targets, or trained model weights.
 
 This is an educational and engineering portfolio. In particular, the medical-imaging and crowd-analysis projects are research prototypes, not clinical or operational safety systems.
+
+
+## Phase 4 — Real-Data Validation
+
+Track dataset acquisition, integration, evaluation, licensing gates, and verified status for all 18 projects in [PHASE_4_STATUS.md](PHASE_4_STATUS.md). The [dataset source register](DATASET_SOURCES.md) is an acquisition roadmap, not evidence that a dataset has been downloaded or evaluated.
+
+Real-data capture requirements and ground-truth schemas for projects that need physical or permission-cleared acquisition are documented in [REAL_DATA_CAPTURE_PROTOCOLS.md](REAL_DATA_CAPTURE_PROTOCOLS.md).
