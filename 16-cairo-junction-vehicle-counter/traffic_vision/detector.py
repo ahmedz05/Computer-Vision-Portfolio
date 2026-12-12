@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,8 +58,39 @@ class YOLODetector:
 
         height, width = frame.shape[:2]
 
-        blob = cv2.dnn.blobFromImage(
+        # YOLOv8 exports are commonly trained with letterboxed square input.
+        # Resize without changing aspect ratio, then pad to the model canvas.
+        scale = min(
+            self.input_size / width,
+            self.input_size / height,
+        )
+        resized_width = max(1, int(round(width * scale)))
+        resized_height = max(1, int(round(height * scale)))
+
+        resized = cv2.resize(
             frame,
+            (resized_width, resized_height),
+            interpolation=cv2.INTER_LINEAR,
+        )
+
+        pad_x = (self.input_size - resized_width) // 2
+        pad_y = (self.input_size - resized_height) // 2
+
+        canvas = np.full(
+            (self.input_size, self.input_size, 3),
+            114,
+            dtype=np.uint8,
+        )
+        canvas[
+            pad_y:pad_y + resized_height,
+            pad_x:pad_x + resized_width,
+        ] = resized
+
+        scale_x = resized_width / width
+        scale_y = resized_height / height
+
+        blob = cv2.dnn.blobFromImage(
+            canvas,
             1 / 255.0,
             (self.input_size, self.input_size),
             swapRB=True,
@@ -78,19 +108,9 @@ class YOLODetector:
                 f"Unexpected YOLO output shape: {predictions.shape}"
             )
 
+        # YOLOv8 commonly returns [classes + 4, candidates].
         if predictions.shape[0] < predictions.shape[1]:
             predictions = predictions.T
-
-        scale = min(
-            self.input_size / width,
-            self.input_size / height,
-        )
-
-        resized_w = int(round(width * scale))
-        resized_h = int(round(height * scale))
-
-        pad_x = (self.input_size - resized_w) / 2
-        pad_y = (self.input_size - resized_h) / 2
 
         boxes = []
         scores = []
@@ -110,17 +130,27 @@ class YOLODetector:
             ):
                 continue
 
-            cx, cy, bw, bh = map(float, row[:4])
+            center_x, center_y, box_width, box_height = map(
+                float, row[:4]
+            )
 
-            x1 = int(round((cx - bw / 2 - pad_x) / scale))
-            y1 = int(round((cy - bh / 2 - pad_y) / scale))
-            x2 = int(round((cx + bw / 2 - pad_x) / scale))
-            y2 = int(round((cy + bh / 2 - pad_y) / scale))
+            x1 = int(round(
+                (center_x - box_width / 2 - pad_x) / scale_x
+            ))
+            y1 = int(round(
+                (center_y - box_height / 2 - pad_y) / scale_y
+            ))
+            x2 = int(round(
+                (center_x + box_width / 2 - pad_x) / scale_x
+            ))
+            y2 = int(round(
+                (center_y + box_height / 2 - pad_y) / scale_y
+            ))
 
-            x1 = max(0, x1)
-            y1 = max(0, y1)
-            x2 = min(width, x2)
-            y2 = min(height, y2)
+            x1 = max(0, min(width, x1))
+            y1 = max(0, min(height, y1))
+            x2 = max(0, min(width, x2))
+            y2 = max(0, min(height, y2))
 
             if x2 <= x1 or y2 <= y1:
                 continue
@@ -128,6 +158,9 @@ class YOLODetector:
             boxes.append([x1, y1, x2 - x1, y2 - y1])
             scores.append(score)
             class_ids.append(class_id)
+
+        if not boxes:
+            return []
 
         indices = cv2.dnn.NMSBoxes(
             boxes,
@@ -141,9 +174,9 @@ class YOLODetector:
 
         return [
             Detection(
-                tuple(map(int, boxes[int(i)])),
-                scores[int(i)],
-                self.class_map[class_ids[int(i)]],
+                tuple(map(int, boxes[int(index)])),
+                scores[int(index)],
+                self.class_map[class_ids[int(index)]],
             )
-            for i in np.asarray(indices).reshape(-1)
+            for index in np.asarray(indices).reshape(-1)
         ]
