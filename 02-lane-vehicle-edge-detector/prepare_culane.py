@@ -51,7 +51,13 @@ def prepare_manifests(dataset_root: str | Path, output_dir: str | Path) -> dict:
             if not image_rel:
                 continue
             normalized = image_rel.lstrip("/\\")
-            image_path = root / normalized
+            image_path = (root / normalized).resolve()
+            try:
+                image_path.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Image path escapes the dataset root in {list_path}:{line_number}: {image_rel}"
+                ) from exc
             annotation_path = image_path.with_suffix(".lines.txt")
             if not image_path.is_file():
                 raise FileNotFoundError(f"Image listed in {list_path}:{line_number} not found: {image_path}")
