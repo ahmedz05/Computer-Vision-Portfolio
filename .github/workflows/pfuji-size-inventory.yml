@@ -1,0 +1,57 @@
+name: PFuji-Size Dataset Inventory
+
+concurrency:
+  group: pfuji-size-inventory-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "08-fruit-produce-sizer/inspect_pfujisize.py"
+      - ".github/workflows/pfuji-size-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-pfuji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download point clouds and ground truth only
+        run: |
+          mkdir -p data/pfuji
+          curl -fL --retry 3 "https://zenodo.org/records/4723302/files/3-apple_point_clouds.zip?download=1" -o data/pfuji/3-apple_point_clouds.zip
+          curl -fL --retry 3 "https://zenodo.org/records/4723302/files/4-apples_GT_diameter_and_centre.txt?download=1" -o data/pfuji/4-apples_GT_diameter_and_centre.txt
+          curl -fL --retry 3 "https://zenodo.org/records/4723302/files/LICENSE.txt?download=1" -o data/pfuji/LICENSE.txt
+          curl -fL --retry 3 "https://zenodo.org/records/4723302/files/readme.txt?download=1" -o data/pfuji/readme.txt
+
+      - name: Verify source checksums and inspect point-cloud schema
+        run: |
+          python 08-fruit-produce-sizer/inspect_pfujisize.py \
+            --root data/pfuji \
+            --output outputs/pfuji_inventory.json
+
+      - name: Upload metadata and licence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pfuji-size-schema-inventory
+          path: |
+            outputs/pfuji_inventory.json
+            data/pfuji/LICENSE.txt
+            data/pfuji/readme.txt
+            data/pfuji/4-apples_GT_diameter_and_centre.txt
+          if-no-files-found: warn
+          retention-days: 30
