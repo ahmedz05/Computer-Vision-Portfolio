@@ -109,7 +109,12 @@ def download_dataset(output_dir: str | Path, max_objects: int = 40,
             if object_id in seen_ids:
                 continue
             seen_ids.add(object_id)
-            record = fetch_json(OBJECT_URL.format(object_id=object_id))
+            try:
+                record = fetch_json(OBJECT_URL.format(object_id=object_id))
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    continue  # stale/deaccessioned search result; not a usable object record
+                raise
             time.sleep(0.10)  # stay comfortably below the museum's published rate limit
 
             if record.get("department") != "Egyptian Art" or record.get("isPublicDomain") is not True:
