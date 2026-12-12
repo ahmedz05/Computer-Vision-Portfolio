@@ -154,9 +154,10 @@ def score_lines(lines: np.ndarray, keypoints: list[list[float]],
 
 
 def evaluate(manifest_path: str | Path, dataset_root: str | Path,
-             output_path: str | Path, split: str = "test",
+             output_path: str | Path | None, split: str = "test",
              distance_threshold: float = 8.0,
-             samples_per_segment: int = 40) -> dict:
+             samples_per_segment: int = 40,
+             detector_params: dict | None = None) -> dict:
     if split not in {"train", "val", "test"}:
         raise ValueError("split must be train, val, or test")
     manifest_path = Path(manifest_path)
@@ -170,6 +171,13 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
     if not selected:
         raise ValueError(f"No records found for split {split}")
 
+    detector_params = detector_params or {}
+    allowed_params = {
+        "canny_low", "canny_high", "hough_threshold",
+        "min_line_length", "max_line_gap",
+    }
+    if set(detector_params) - allowed_params:
+        raise ValueError("Unsupported court detector parameter")
     frame_scores = []
     for record in selected:
         image_path = (dataset_root / record["image_path"]).resolve()
@@ -178,7 +186,7 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
         image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
         if image is None:
             raise ValueError(f"Could not decode court image: {record['image_path']}")
-        lines = detect_court_lines(image)
+        lines = detect_court_lines(image, **detector_params)
         score = score_lines(
             lines,
             record["court_points"],
@@ -205,6 +213,10 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
         "sequences": len({item["sequence_id"] for item in frame_scores}),
         "distance_threshold_px": distance_threshold,
         "samples_per_ground_truth_segment": samples_per_segment,
+        "detector_params": detector_params or {
+            "canny_low": 50, "canny_high": 150,
+            "hough_threshold": 45, "min_line_length": 35, "max_line_gap": 15,
+        },
         "aggregate": {
             key: float(np.mean([item[key] for item in frame_scores]))
             for key in keys
@@ -217,9 +229,10 @@ def evaluate(manifest_path: str | Path, dataset_root: str | Path,
             "The dataset mirror declares MIT, but source YouTube video rights may vary.",
         ],
     }
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if output_path is not None:
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
 
@@ -231,10 +244,15 @@ def main() -> None:
     parser.add_argument("--split", choices=("train", "val", "test"), default="test")
     parser.add_argument("--distance-threshold", type=float, default=8.0)
     parser.add_argument("--samples-per-segment", type=int, default=40)
+    parser.add_argument("--config", type=Path, default=None)
     args = parser.parse_args()
+    detector_params = None
+    if args.config is not None:
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        detector_params = config["detector_params"]
     report = evaluate(
         args.manifest, args.root, args.output, args.split,
-        args.distance_threshold, args.samples_per_segment,
+        args.distance_threshold, args.samples_per_segment, detector_params,
     )
     print(json.dumps({
         "split": report["split"],
