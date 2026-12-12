@@ -160,3 +160,8 @@ python .\06-sports-court-perspective\prepare_tennis_subset.py --output .\06-spor
 python .\06-sports-court-perspective\prepare_court_manifest.py --annotations .\06-sports-court-perspective\data\tennis_subset\annotations.csv --root .\06-sports-court-perspective\data\tennis_subset --output .\outputs\tennis_court_manifest
 python .\06-sports-court-perspective\evaluate_tennis_court.py --manifest .\outputs\tennis_court_manifest\court_frames.jsonl --root .\06-sports-court-perspective\data\tennis_subset --split test --output .\outputs\tennis_court_evaluation.json
 ```
+
+
+### First Hough baseline and tuning
+
+The first video-disjoint test run evaluated 45 frames from nine held-out source videos. The default Hough detector achieved 97.1% ground-truth line recall but only 12.5% predicted-line precision (line-support F1 21.8%); it emitted roughly 1,700 line segments per frame, so false positives dominate. The workflow now sweeps Hough threshold, minimum line length, and maximum line gap on validation videos only, then evaluates the selected configuration on untouched test videos.
