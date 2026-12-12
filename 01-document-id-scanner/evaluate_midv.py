@@ -9,8 +9,11 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import sys
 
-from src.scanner import find_document_contour, order_points
+PROJECT_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from scanner import find_document_contour, order_points
 
 
 CONDITIONS = {
