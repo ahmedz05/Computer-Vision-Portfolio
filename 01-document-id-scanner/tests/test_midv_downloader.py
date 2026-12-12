@@ -19,11 +19,17 @@ def test_midv_zip_extraction_and_corner_mapping(tmp_path):
     archive_path = tmp_path / "doc.zip"
     with zipfile.ZipFile(archive_path, "w") as archive:
         archive.writestr(
-            "TS_1/ground_truth/000001.json",
+            "smartengines.com/midv-500/dataset/doc_a/ground_truth/TS_1/000001.json",
             json.dumps({"quad": [[10, 10], [100, 10], [100, 80], [10, 80]]}),
         )
-        archive.writestr("TS_1/images/000001.tif", b"not-a-real-tiff")
-        archive.writestr("TS_1/ground_truth/metadata.txt", "ignore")
+        archive.writestr(
+            "smartengines.com/midv-500/dataset/doc_a/images/TS_1/000001.tif",
+            b"not-a-real-tiff",
+        )
+        archive.writestr(
+            "smartengines.com/midv-500/dataset/doc_a/ground_truth/TS_1/metadata.txt",
+            "ignore",
+        )
     output_root = tmp_path / "dataset"
 
     extracted = extract_document_archive(archive_path, output_root, "doc_a")
