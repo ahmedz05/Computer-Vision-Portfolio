@@ -81,7 +81,8 @@ def prepare_dataset(dataset, output_dir: str | Path) -> dict:
                 )
 
     for split_name, rows in rows_by_split.items():
-        with (output_dir / f"{split_name}.csv").open(
+        csv_name = "val.csv" if split_name == "validation" else f"{split_name}.csv"
+        with (output_dir / csv_name).open(
             "w", newline="", encoding="utf-8"
         ) as handle:
             writer = csv.DictWriter(handle, fieldnames=["image_path", "text"])
