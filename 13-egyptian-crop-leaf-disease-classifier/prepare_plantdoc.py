@@ -141,6 +141,7 @@ def build_manifest(samples: Iterable[dict], output_dir: str | Path,
         "domain_limitations": [
             "PlantDoc is a field-condition benchmark but is not Egypt-specific.",
             "It does not validate the project on Egyptian crops or local disease prevalence.",
+            "The upstream class 'Tomato two spotted spider mites leaf' has only 2 training images and no provider test images.",
             "Web-scraped source images may have unresolved image-level rights.",
         ],
     }
