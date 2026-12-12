@@ -1,0 +1,48 @@
+name: Tennis Court Keypoints Dataset Inventory
+
+concurrency:
+  group: tennis-keypoints-inventory-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "phase-4/real-data-validation"
+    paths:
+      - "06-sports-court-perspective/inspect_tennis_dataset.py"
+      - "06-sports-court-perspective/tests/test_tennis_inventory.py"
+      - ".github/workflows/tennis-keypoints-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-tennis-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install range-ZIP reader
+        run: python -m pip install remotezip
+
+      - name: Inspect dataset ZIP metadata and annotation schema
+        run: |
+          python 06-sports-court-perspective/inspect_tennis_dataset.py \
+            --output outputs/tennis_dataset_inventory.json
+
+      - name: Upload metadata inventory only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tennis-keypoints-schema-inventory
+          path: outputs/tennis_dataset_inventory.json
+          if-no-files-found: warn
+          retention-days: 30
