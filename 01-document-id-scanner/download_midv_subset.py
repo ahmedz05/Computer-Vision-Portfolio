@@ -115,7 +115,11 @@ def build_annotation_rows(dataset_root: str | Path, document_id: str,
         relative = annotation_path.relative_to(document_root)
         parts = list(relative.parts)
         ground_truth_index = parts.index("ground_truth")
-        video_path = "/".join(parts[:ground_truth_index])
+        # MIDV-500 stores frames as <condition-device>/<clip>_<frame>.json.
+        # The clip identifier is the filename stem without its final frame index.
+        clip_id = annotation_path.stem.rsplit("_", 1)[0]
+        video_path = parts[ground_truth_index + 1] if len(parts) > ground_truth_index + 2 else ""
+        video_id = f"{document_id}/{video_path}/{clip_id}".strip("/")
         image_parts = parts.copy()
         image_parts[ground_truth_index] = "images"
         image_parts[-1] = Path(image_parts[-1]).with_suffix(".tif").name
@@ -125,7 +129,7 @@ def build_annotation_rows(dataset_root: str | Path, document_id: str,
 
         rows.append({
             "image_path": (Path(document_id) / Path(*image_parts)).as_posix(),
-            "video_id": f"{document_id}/{video_path}",
+            "video_id": video_id,
             "document_id": document_id,
             "split": split,
             "corner_points": json.dumps(corners, separators=(",", ":")),
