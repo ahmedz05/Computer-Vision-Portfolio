@@ -25,7 +25,7 @@ def prepare(csv_path,root,out):
  if not rows:raise ValueError("No tag annotations")
  if any(len(v)>1 for v in groups.values()):raise ValueError("Source-record leakage across splits")
  out=Path(out);out.mkdir(parents=True,exist_ok=True)
- (out/"tags.jsonl").write_text("".join(json.dumps(x)+"\\n" for x in rows),encoding="utf-8")
+ (out/"tags.jsonl").write_text("".join(json.dumps(x)+"\n" for x in rows),encoding="utf-8")
  card={"source":"Authorized synthetic/mock ID and luggage-tag images","records":len(rows),"source_groups":len(groups),"split_counts":{s:sum(x["split"]==s for x in rows) for s in ("train","val","test")},"privacy":"Do not use real personal IDs, passport data, or pilgrim records. Keep all examples synthetic or explicitly authorized."}
  (out/"DATASET_CARD.json").write_text(json.dumps(card,indent=2),encoding="utf-8");return card
 
