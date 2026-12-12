@@ -14,8 +14,33 @@ def load_detector(checkpoint_path: str | Path, device: str = "auto"):
     checkpoint_path = Path(checkpoint_path)
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+
     selected_device = select_device(device)
-    checkpoint = torch.load(checkpoint_path, map_location=selected_device, weights_only=False)
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location=selected_device,
+        weights_only=True,
+    )
+
+    if not isinstance(checkpoint, dict) or "model_state_dict" not in checkpoint:
+        raise ValueError("Checkpoint is missing model_state_dict.")
+
+    expected_architecture = "mobilenet_v3_small"
+    if (
+        "architecture" in checkpoint
+        and checkpoint["architecture"] != expected_architecture
+    ):
+        raise ValueError(
+            f"Unsupported checkpoint architecture: {checkpoint['architecture']}"
+        )
+
+    expected_classes = {"real": 0, "fake": 1}
+    if (
+        "class_to_idx" in checkpoint
+        and checkpoint["class_to_idx"] != expected_classes
+    ):
+        raise ValueError("Checkpoint class mapping must be real=0, fake=1.")
+
     model = build_model(pretrained=False)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(selected_device).eval()
