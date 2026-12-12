@@ -19,15 +19,15 @@ def test_midv_zip_extraction_and_corner_mapping(tmp_path):
     archive_path = tmp_path / "doc.zip"
     with zipfile.ZipFile(archive_path, "w") as archive:
         archive.writestr(
-            "smartengines.com/midv-500/dataset/doc_a/ground_truth/TS_1/000001.json",
+            "smartengines.com/midv-500/dataset/doc_a/ground_truth/CA/CA01_01.json",
             json.dumps({"quad": [[10, 10], [100, 10], [100, 80], [10, 80]]}),
         )
         archive.writestr(
-            "smartengines.com/midv-500/dataset/doc_a/images/TS_1/000001.tif",
+            "smartengines.com/midv-500/dataset/doc_a/images/CA/CA01_01.tif",
             b"not-a-real-tiff",
         )
         archive.writestr(
-            "smartengines.com/midv-500/dataset/doc_a/ground_truth/TS_1/metadata.txt",
+            "smartengines.com/midv-500/dataset/doc_a/ground_truth/CA/metadata.txt",
             "ignore",
         )
     output_root = tmp_path / "dataset"
@@ -37,7 +37,7 @@ def test_midv_zip_extraction_and_corner_mapping(tmp_path):
 
     assert extracted == 2
     assert len(rows) == 1
-    assert rows[0]["video_id"] == "doc_a/TS_1"
+    assert rows[0]["video_id"] == "doc_a/CA/CA01"
     assert rows[0]["document_id"] == "doc_a"
     assert rows[0]["split"] == "test"
     assert json.loads(rows[0]["corner_points"])[2] == [100, 80]
