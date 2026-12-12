@@ -103,3 +103,8 @@ Real answer-sheet scans and template calibration remain pending.
 The branch adds an acquisition workflow that downloads the archive and inventories image, CSV, JSON, and documentation files without committing the dataset. The inventory is used to map the provider's sheet IDs, answer keys, QR identifiers, capture conditions, and layout metadata to this project's configurable bubble grid.
 
 The dataset is not yet considered evaluated. The existing grader requires calibrated grid coordinates and four sheet corners; per-question accuracy will only be reported after those fields are mapped and the pipeline is run on the provider's held-out captures.
+
+
+### Wild-OMR acquisition findings
+
+The public release was downloaded and inventoried successfully: 769 image captures, 30 anonymous answer sheets, 40 questions per sheet, five options per question, and accompanying `metadata.csv`, `answer_keys.json`, and `template_geometry.json`. The metadata includes device, capture condition, lighting, tilt, surface, and quality flags. The next adapter step maps the released fiducials and bubble centers to the existing grader; no guessed grid or fabricated answer key is used.
