@@ -61,6 +61,29 @@ def inventory(root: str | Path, output: str | Path) -> dict:
                 "size_bytes": path.stat().st_size,
             })
 
+    metadata_path = root / "wild-omr-release" / "metadata.csv"
+    metadata_rows = []
+    metadata_counts = {}
+    if metadata_path.is_file():
+        with metadata_path.open(newline="", encoding="utf-8-sig") as handle:
+            metadata_rows = list(csv.DictReader(handle))
+        for field in ("sheet_id", "device", "condition", "lighting", "tilt_deg", "surface"):
+            metadata_counts[field] = dict(Counter(
+                row.get(field, "") for row in metadata_rows
+            ))
+
+    protocol_root = root / "wild-omr-release" / "protocol"
+    geometry_path = protocol_root / "template_geometry.json"
+    geometry = json.loads(geometry_path.read_text(encoding="utf-8")) if geometry_path.is_file() else {}
+    answer_path = protocol_root / "answer_keys.json"
+    answer_keys = json.loads(answer_path.read_text(encoding="utf-8")) if answer_path.is_file() else {}
+
+    license_text = {}
+    for license_name in ("LICENSE-DATA", "LICENSE-CODE"):
+        license_path = root / "wild-omr-release" / license_name
+        if license_path.is_file():
+            license_text[license_name] = license_path.read_text(encoding="utf-8")
+
     report = {
         "dataset": "Wild-OMR",
         "source_url": "https://zenodo.org/records/21710005",
@@ -73,6 +96,22 @@ def inventory(root: str | Path, output: str | Path) -> dict:
         "extension_counts": dict(extensions),
         "annotation_files": annotations,
         "documentation_files": documentation,
+        "metadata_row_count": len(metadata_rows),
+        "metadata_counts": metadata_counts,
+        "metadata_sample": metadata_rows[:5],
+        "template_geometry": {
+            key: geometry.get(key)
+            for key in (
+                "page", "n_questions", "options", "bubble_d_mm",
+                "bubble_d_norm_w", "bubble_d_norm_h", "fiducials_mm",
+                "frame_w_mm", "frame_h_mm",
+            )
+        },
+        "template_bubble_count": len(geometry.get("bubbles", [])),
+        "template_bubble_sample": geometry.get("bubbles", [])[:5],
+        "answer_key_sheet_count": len(answer_keys),
+        "answer_key_sample": dict(list(answer_keys.items())[:3]),
+        "license_text": license_text,
         "files": [
             {"path": path.relative_to(root).as_posix(), "size_bytes": path.stat().st_size}
             for path in files
