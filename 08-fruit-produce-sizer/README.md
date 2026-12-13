@@ -1,4 +1,3 @@
-
 # Project 08 — Photogrammetric Fruit & Produce Sizer
 
 A computer vision application that estimates the physical dimensions of fruit and produce from calibrated images.
@@ -36,6 +35,7 @@ The system uses a rectangular calibration plane with known physical dimensions. 
 - OpenCV
 - NumPy
 - pytest
+- scikit-image (HOG feature extraction for the Fruits-360 benchmark)
 
 ## Project structure
 
@@ -46,13 +46,16 @@ The system uses a rectangular calibration plane with known physical dimensions. 
 ├── outputs/
 ├── src/
 │   ├── __init__.py
-│   └── fruit_sizer.py
+│   ├── fruit_sizer.py
+│   ├── fruits360_classifier.py
+│   └── train_fruits360.py
 └── tests/
     ├── conftest.py
-    └── test_fruit_sizer.py
+    ├── test_fruit_sizer.py
+    └── test_fruits360_classifier.py
 ```
 
-## Usage
+## Usage — calibrated physical sizing
 
 The calibration corners must be supplied in image coordinates. They represent the four outer corners of the known rectangular measurement plane.
 
@@ -102,39 +105,42 @@ Run from this project directory:
 python -m src.train_fruits360 --dataset-root data/fruits360 --max-train-per-class 20 --max-test-per-class 10 --seed 42 --output outputs/fruits360_evaluation.json
 ```
 
-The default run samples up to 20 training and 10 test images per class, using a fixed seed for reproducibility. Use `--max-train-per-class 0` or `--max-test-per-class 0` to use every image in the corresponding split. The JSON report contains overall accuracy, macro F1, per-class metrics, sample counts, and limitations.
+For a larger benchmark, increase the per-class sample limits. For example:
 
-This is a lightweight feature-prototype baseline, not a deep neural network. The training and test folders remain separate. Results must be reported from the generated run rather than assumed in advance.
+```powershell
+python -m src.train_fruits360 `
+    --dataset-root data/fruits360 `
+    --max-train-per-class 100 `
+    --max-test-per-class 50 `
+    --seed 42 `
+    --output outputs/fruits360_large_evaluation.json
+```
 
-### Recorded baseline result
+Use `--max-train-per-class 0` or `--max-test-per-class 0` to use every image in the corresponding split. The JSON report contains overall accuracy, macro F1, per-class metrics, sample counts, and limitations.
 
-A reproducible sample run with seed 42, up to 20 training images per class, and up to 10 test images per class produced:
+This is a lightweight feature-prototype baseline, not a deep neural network. The training and test folders remain separate. Results below are sampled benchmark runs with the same seed (42) and increasing per-class sample limits.
 
-| Metric | Result |
-|---|---:|
-| Training images used | 5,560 |
-| Classes represented | 278 |
-| Test images sampled | 2,780 |
-| Test images evaluated | 2,770 |
-| Unreadable/skipped test images | 10 |
-| Accuracy | 86.7509% |
-| Macro F1 | 86.2236% |
+### Recorded benchmark results
 
-The ten skipped test images were not included in the metric denominator. This is an initial sampled benchmark, not a full-dataset result. The recorded report is generated locally at `outputs/fruits360_evaluation.json`; generated outputs and the dataset are not assumed to be committed to the repository.
+| Metric | Initial sample | Extended sample | Large sample |
+|---|---:|---:|---:|
+| Training images used | 5,560 | 13,900 | 27,800 |
+| Classes represented | 278 | 278 | 278 |
+| Test images sampled | 2,780 | 6,950 | 13,893 |
+| Test images evaluated | 2,770 | 6,925 | 13,843 |
+| Skipped test images | 10 | 25 | 50 |
+| Accuracy | 86.7509% | 88.5632% | **89.0631%** |
+| Macro F1 | 86.2236% | 87.8465% | **88.4426%** |
 
-A larger follow-up run using seed 42, up to 50 training images per class, and up to 25 test images per class produced:
+Increasing the training sample from 5,560 to 27,800 images improved accuracy by 2.31 percentage points and macro F1 by 2.22 percentage points. The large sample also improved on the extended sample by approximately 0.50 percentage points in accuracy and 0.60 percentage points in macro F1.
 
-| Metric | Initial sample | Extended sample |
-|---|---:|---:|
-| Training images used | 5,560 | 13,900 |
-| Test images evaluated | 2,770 | 6,925 |
-| Skipped test images | 10 | 25 |
-| Accuracy | 86.7509% | 88.5632% |
-| Macro F1 | 86.2236% | 87.8465% |
+Skipped test images are excluded from the metric denominator. The generated reports are stored locally at:
 
-The extended sample improved accuracy by 1.81 percentage points and macro F1 by 1.62 percentage points. These are sampled benchmark results using the same feature-prototype method and seed; they are not a full-dataset evaluation or evidence of calibrated physical sizing. Its local report is `outputs/fruits360_extended_evaluation.json`.
+- `outputs/fruits360_evaluation.json`
+- `outputs/fruits360_extended_evaluation.json`
+- `outputs/fruits360_large_evaluation.json`
 
-
+The dataset and generated reports are not assumed to be committed to the repository. These results measure recognition performance on Fruits-360; they do not establish physical sizing accuracy.
 
 ## Measurement outputs
 
@@ -155,6 +161,7 @@ The extended sample improved accuracy by 1.81 percentage points and macro F1 by 
 - The initial segmentation approach assumes darker fruit against a light, relatively uniform background.
 - The largest detected foreground contour is treated as the produce item.
 - The output measures the visible two-dimensional projection, not the fruit's full three-dimensional volume.
+- Fruits-360 contains classification images, not physical size labels or a metric calibration reference. Its benchmark therefore validates recognition only, not the sizing pipeline.
 - Occlusion, overlapping produce, reflective surfaces, shadows, and similar-colored backgrounds can reduce accuracy.
 - Results should be validated against physical measurements before being used for grading or commercial decisions.
 
@@ -163,7 +170,7 @@ The extended sample improved accuracy by 1.81 percentage points and macro F1 by 
 Run the project tests:
 
 ```powershell
-python -m pytest "08-fruit-produce-sizer\tests" -v
+python -m pytest "08-fruit-produce-sizer\\tests" -v
 ```
 
 Run the complete portfolio test suite:
@@ -174,6 +181,8 @@ python -m pytest -v
 
 ## Future improvements
 
+- Analyze per-class errors and the most frequently confused fruit classes.
+- Compare the HOG + HSV prototype baseline with a stronger classifier.
 - Automatic calibration-marker detection.
 - Color-based and adaptive segmentation.
 - Multiple fruit detection and measurement.
