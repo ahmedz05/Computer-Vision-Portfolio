@@ -60,6 +60,33 @@ The JSON report is saved to `outputs/pklot_evaluation.json`. Adjust the sample s
 
 **Interpretation:** this is an exploratory baseline, not a trained vehicle detector. Lighting, shadows, weather, and time-of-day changes can affect pixel differences. Report the evaluation protocol and do not treat the sample score as a final generalization result. For stronger evaluation, hold out entire dates (or camera/date groups) and tune thresholds only on training/validation dates.
 
+## Held-out-camera evaluation results
+
+Thresholds were selected using an exploratory PUCPR sample, then frozen for evaluation on the separate UFPR04 and UFPR05 camera folders. The empty calibration frame in each eligible camera/date group is excluded from scoring.
+
+Reproduce the held-out evaluation from this project directory:
+
+```powershell
+python -m src.evaluate_pklot --dataset-root data/PKLot/PKLot/PKLot --camera UFPR04 --camera UFPR05 --max-images 0 --pixel-threshold 40 --occupancy-threshold 0.40 --output outputs/pklot_heldout_evaluation.json
+```
+
+Recorded result:
+
+| Metric | Result |
+|---|---:|
+| Cameras | UFPR04, UFPR05 |
+| Images evaluated | 4,334 |
+| Parking spaces evaluated | 153,662 |
+| Calibration images excluded | 46 |
+| Groups without an empty reference | 55 |
+| Accuracy | 88.08% |
+| Precision | 86.92% |
+| Recall | 83.16% |
+| F1 score | 85.00% |
+| Overall error rate | 11.92% |
+
+These results measure cross-camera evaluation within PKLot, not generalization to arbitrary cameras or Egyptian parking lots. The method still selects an empty reference from each eligible evaluation date, so it assumes a suitable calibration frame is available for every camera/date group. Groups without one are excluded. Threshold selection used a separate camera but was exploratory rather than a fully nested validation study; the reported result should therefore be treated as a strong baseline, not a deployment guarantee.
+
 ## Evaluation protocol and limitations
 
 - Never randomly split adjacent frames from the same date across train/test sets; near-duplicate frames can cause leakage.
