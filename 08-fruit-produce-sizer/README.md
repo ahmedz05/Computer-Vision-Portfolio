@@ -106,6 +106,23 @@ The default run samples up to 20 training and 10 test images per class, using a 
 
 This is a lightweight feature-prototype baseline, not a deep neural network. The training and test folders remain separate. Results must be reported from the generated run rather than assumed in advance.
 
+### Recorded baseline result
+
+A reproducible sample run with seed 42, up to 20 training images per class, and up to 10 test images per class produced:
+
+| Metric | Result |
+|---|---:|
+| Training images used | 5,560 |
+| Classes represented | 278 |
+| Test images sampled | 2,780 |
+| Test images evaluated | 2,770 |
+| Unreadable/skipped test images | 10 |
+| Accuracy | 86.7509% |
+| Macro F1 | 86.2236% |
+
+The ten skipped test images were not included in the metric denominator. This is an initial sampled benchmark, not a full-dataset result. The recorded report is generated locally at `outputs/fruits360_evaluation.json`; generated outputs and the dataset are not assumed to be committed to the repository.
+
+
 ## Measurement outputs
 
 | Measurement | Unit | Description |
