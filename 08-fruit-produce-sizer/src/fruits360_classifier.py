@@ -19,10 +19,18 @@ def extract_feature(image: np.ndarray) -> np.ndarray:
     resized = cv2.resize(image, (64, 64), interpolation=cv2.INTER_AREA)
     gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
 
-    hog = cv2.HOGDescriptor(
-        (64, 64), (16, 16), (8, 8), (8, 8), 9
-    )
-    shape_features = hog.compute(gray).reshape(-1).astype(np.float32)
+    # Use scikit-image's HOG implementation rather than OpenCV's optional
+    # HOGDescriptor, which is not exposed by every OpenCV wheel/build.
+    from skimage.feature import hog
+
+    shape_features = hog(
+        gray,
+        orientations=9,
+        pixels_per_cell=(8, 8),
+        cells_per_block=(2, 2),
+        block_norm="L2-Hys",
+        feature_vector=True,
+    ).astype(np.float32)
     shape_norm = float(np.linalg.norm(shape_features))
     if shape_norm:
         shape_features /= shape_norm
