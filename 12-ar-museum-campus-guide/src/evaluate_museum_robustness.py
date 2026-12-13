@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 from typing import Callable
 
@@ -57,6 +57,28 @@ def perspective_warp(image: np.ndarray) -> np.ndarray:
 
 def gaussian_blur(image: np.ndarray) -> np.ndarray:
     return cv2.GaussianBlur(image, (3, 3), 0.6)
+
+
+def build_negative_queries(shape: tuple[int, int, int]) -> dict[str, np.ndarray]:
+    """Create non-exhibit controls to check whether the catalog rejects them."""
+    height, width, _ = shape
+    rng = np.random.default_rng(20261214)
+    noise = rng.integers(0, 256, shape, dtype=np.uint8)
+
+    gradient_row = np.linspace(0, 255, width, dtype=np.uint8)
+    gradient = cv2.cvtColor(np.tile(gradient_row, (height, 1)), cv2.COLOR_GRAY2BGR)
+
+    cell = max(8, min(height, width) // 16)
+    yy, xx = np.indices((height, width))
+    checker = (((xx // cell) + (yy // cell)) % 2 * 255).astype(np.uint8)
+    checker = cv2.cvtColor(checker, cv2.COLOR_GRAY2BGR)
+
+    return {
+        "negative_random_noise": noise,
+        "negative_gradient": gradient,
+        "negative_checkerboard": checker,
+        "negative_blank": np.zeros(shape, dtype=np.uint8),
+    }
 
 
 TRANSFORMS: dict[str, Callable[[np.ndarray], np.ndarray]] = {
@@ -117,10 +139,38 @@ def evaluate(
             results.append(case)
             per_transform[transform_name].append(case)
 
+    # Out-of-catalog controls: deliberately non-exhibit images.
+    first_reference = next(iter(database._exhibits.values()))["image"]
+    negative_directory = output_directory / "negative_queries"
+    negative_directory.mkdir(parents=True, exist_ok=True)
+    negative_results = []
+
+    for negative_name, query in build_negative_queries(first_reference.shape).items():
+        query_path = negative_directory / f"{negative_name}.png"
+        if not cv2.imwrite(str(query_path), query):
+            raise IOError(f"Could not save negative query: {query_path}")
+        prediction = database.recognize(query)
+        predicted_metadata = prediction.get("exhibit") or {}
+        recognized = bool(prediction.get("recognized"))
+        negative_results.append({
+            "query_type": negative_name,
+            "query_image": str(query_path.relative_to(PROJECT_ROOT)),
+            "rejected": not recognized,
+            "false_positive": recognized,
+            "predicted_id": predicted_metadata.get("id"),
+            "good_matches": int(prediction.get("good_matches", 0)),
+            "inliers": int(prediction.get("inliers", 0)),
+            "inlier_ratio": float(prediction.get("inlier_ratio", 0.0)),
+            "reason": prediction.get("reason"),
+        })
+
     total = len(results)
     correct_count = sum(item["correct"] for item in results)
     wrong_count = sum(item["wrong_identification"] for item in results)
     missed_count = sum(item["missed"] for item in results)
+    negative_count = len(negative_results)
+    rejected_count = sum(item["rejected"] for item in negative_results)
+    false_positive_count = sum(item["false_positive"] for item in negative_results)
 
     transform_summary = {}
     for name, cases in per_transform.items():
@@ -148,8 +198,15 @@ def evaluate(
         "wrong_identifications": wrong_count,
         "missed_recognitions": missed_count,
         "accuracy": correct_count / total if total else 0.0,
+        "negative_control_count": negative_count,
+        "negative_controls_rejected": rejected_count,
+        "negative_control_false_positives": false_positive_count,
+        "negative_control_rejection_rate": (
+            rejected_count / negative_count if negative_count else 0.0
+        ),
         "transform_summary": transform_summary,
         "cases": results,
+        "negative_controls": negative_results,
     }
 
     report_path = output_directory / "museum_synthetic_robustness_report.json"
@@ -186,7 +243,13 @@ def main() -> None:
     print(f"Correct: {report['correct_identifications']}")
     print(f"Wrong identifications: {report['wrong_identifications']}")
     print(f"Missed: {report['missed_recognitions']}")
-    print(f"Accuracy: {report['accuracy']:.2%}")
+    print(f"Positive-query accuracy: {report['accuracy']:.2%}")
+    print(
+        f"Negative controls rejected: {report['negative_controls_rejected']}/"
+        f"{report['negative_control_count']} "
+        f"({report['negative_control_rejection_rate']:.2%})"
+    )
+    print(f"Negative-control false positives: {report['negative_control_false_positives']}")
     print("\nBy transformation:")
     for name, summary in report["transform_summary"].items():
         print(
