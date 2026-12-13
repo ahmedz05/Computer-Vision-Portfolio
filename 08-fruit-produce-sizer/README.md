@@ -122,23 +122,21 @@ This is a lightweight feature-prototype baseline, not a deep neural network. The
 
 ### Recorded benchmark results
 
-| Metric | Initial sample | Extended sample | Large sample |
-|---|---:|---:|---:|
-| Training images used | 5,560 | 13,900 | 27,800 |
-| Classes represented | 278 | 278 | 278 |
-| Test images sampled | 2,780 | 6,950 | 13,893 |
-| Test images evaluated | 2,770 | 6,925 | 13,843 |
-| Skipped test images | 10 | 25 | 50 |
-| Accuracy | 86.7509% | 88.5632% | **89.0631%** |
-| Macro F1 | 86.2236% | 87.8465% | **88.4426%** |
+| Metric | Initial sample* | Extended sample* | Large sample* | Corrected large sample |
+|---|---:|---:|---:|---:|
+| Training images used | 5,560 | 13,900 | 27,800 | 27,800 |
+| Classes represented | 278 | 278 | 278 | 278 |
+| Test images sampled | 2,780 | 6,950 | 13,893 | 13,893 |
+| Test images evaluated | 2,770 | 6,925 | 13,843 | **13,893** |
+| Skipped test images | 10 | 25 | 50 | **0** |
+| Accuracy | 86.7509% | 88.5632% | 89.0631% | **89.1024%** |
+| Macro F1 | 86.2236% | 87.8465% | 88.4426% | **88.4842%** |
 
-Increasing the training sample from 5,560 to 27,800 images improved accuracy by 2.31 percentage points and macro F1 by 2.22 percentage points. The large sample also improved on the extended sample by approximately 0.50 percentage points in accuracy and 0.60 percentage points in macro F1.
+The corrected large run uses case-insensitive matching between training and test class labels. This fixes a capitalization mismatch for the `BlackBerry 4` / `Blackberry 4` folder pair, ensuring all sampled images are evaluated. The corrected result is the current large-benchmark reference: 89.1024% accuracy and 88.4842% macro F1 across all 13,893 sampled test images, with zero skipped images.
 
-Skipped test images are excluded from the metric denominator. The generated reports are stored locally at:
+\* The initial, extended, and original large runs were produced before the label-matching fix and excluded 10, 25, and 50 sampled images respectively. They are retained as historical results, not directly comparable fully evaluated benchmarks. The initial and extended runs have not yet been rerun with the corrected evaluator.
 
-- `outputs/fruits360_evaluation.json`
-- `outputs/fruits360_extended_evaluation.json`
-- `outputs/fruits360_large_evaluation.json`
+The corrected generated report is stored locally at `outputs/fruits360_large_corrected_evaluation.json`. Earlier reports are `outputs/fruits360_evaluation.json`, `outputs/fruits360_extended_evaluation.json`, and `outputs/fruits360_large_evaluation.json`. Generated reports and the dataset are not assumed to be committed to the repository.
 
 The dataset and generated reports are not assumed to be committed to the repository. These results measure recognition performance on Fruits-360; they do not establish physical sizing accuracy.
 
