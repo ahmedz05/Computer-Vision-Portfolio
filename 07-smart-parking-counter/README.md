@@ -1,33 +1,29 @@
 # Project 07 — Smart Parking Occupancy Counter
 
-A computer-vision application for estimating parking-space occupancy. It supports both a configurable empty-reference comparison pipeline and parsing/evaluation against the real PKLot dataset's per-space XML ground truth.
+A computer-vision application for estimating parking-space occupancy. It includes a configurable empty-reference comparison pipeline, a parser for real PKLot XML annotations, and a reproducible baseline evaluation runner.
 
 ## Features
 
 - Configurable parking-space polygon regions.
-- Empty-reference image comparison.
-- Pixel-level difference analysis and configurable thresholds.
+- Empty-reference image comparison using OpenCV.
 - Individual occupied/empty classifications and lot-level statistics.
-- Annotated parking-lot visualization and JSON reports.
-- PKLot XML annotation parser (space polygons and occupancy labels).
-- Ground-truth evaluation: accuracy, precision, recall, F1, and overall error rate.
-- Automated synthetic and annotation-parser tests.
+- Annotated parking-lot visualizations and JSON reports.
+- PKLot XML parsing for real parking-space geometry and occupancy labels.
+- Ground-truth metrics: accuracy, precision, recall, F1, and error rate.
+- Date/camera-grouped PKLot baseline evaluation.
 
 ## Technologies
 
-- Python
-- OpenCV
-- NumPy
-- Pytest
-- Python standard-library XML parser
+Python, OpenCV, NumPy, and Pytest.
 
-## Project Structure
+## Project structure
 
 ```text
 07-smart-parking-counter/
 ├── README.md
 ├── src/
 │   ├── __init__.py
+│   ├── evaluate_pklot.py
 │   ├── parking_counter.py
 │   └── pklot_dataset.py
 └── tests/
@@ -36,47 +32,41 @@ A computer-vision application for estimating parking-space occupancy. It support
     └── test_pklot_dataset.py
 ```
 
-## Existing reference-based workflow
+## Parse real PKLot annotations
 
-The original workflow compares a current image with an empty reference image from the same fixed camera. Parking-space polygons can be configured manually or loaded from PKLot XML using the parser below.
+The original PKLot archive pairs each parking-lot image with an XML file containing the parking-lot ID, space IDs, polygon contour points, and occupancy labels (1 = occupied, 0 = empty).
 
-## Parse PKLot annotations
+The dataset root used by the evaluation runner is the directory containing camera folders such as `PUCPR` and `UFPR04`. For the nested archive layout, this is commonly `data/PKLot/PKLot/PKLot`.
 
-The original PKLot archive provides a matching XML annotation for each image. Each XML contains a parking-lot identifier, space IDs, polygon contour points, and an `occupied` attribute (1 = occupied, 0 = vacant).
-
-From the repository root, run the following after adjusting the example image path to a real file in your extracted dataset:
+Run from this project directory:
 
 ```powershell
-cd .\07-smart-parking-counter
-python -c "import cv2; from pathlib import Path; from src.pklot_dataset import parse_pklot_annotation; image=Path('data/PKLot/PKLot/UFPR04/Cloudy/2012-09-12/2012-09-12_06_05_16.jpg'); xml=image.with_suffix('.xml'); frame=cv2.imread(str(image)); print(parse_pklot_annotation(xml, frame.shape))"
+python -c "import cv2; from pathlib import Path; from src.pklot_dataset import parse_pklot_annotation; image=Path(r'data/PKLot/PKLot/PKLot/PUCPR/Cloudy/2012-09-12/2012-09-12_06_05_16.jpg'); frame=cv2.imread(str(image)); annotation=parse_pklot_annotation(image.with_suffix('.xml'), frame.shape); print({k:v for k,v in annotation.items() if k!='spaces'})"
 ```
 
-The parser returns pixel-coordinate polygons and ground-truth occupancy labels. Unknown/missing occupancy labels are excluded from binary metric calculations.
+Unknown/missing occupancy labels are excluded from binary metric calculations.
 
-## Evaluate predictions
+## Run the real-data baseline evaluation
 
-```python
-from src.pklot_dataset import evaluate_pklot_predictions
+The evaluation runner groups frames by camera and date, then selects a fully-empty annotated frame from each group as its reference. It compares each frame with that reference using the existing pixel-difference classifier and scores predictions against that frame's XML labels.
 
-# Keys must be the same space IDs as the XML annotation.
-predictions = {"1": "occupied", "2": "empty"}
-metrics = evaluate_pklot_predictions(predictions, annotation)
-print(metrics)
+Run a manageable first sample from this project directory:
+
+```powershell
+python -m src.evaluate_pklot --dataset-root data/PKLot/PKLot/PKLot --max-images 200
 ```
 
-The evaluation reports accuracy, precision, recall, F1, and overall error rate `(FP + FN) / N`. Only IDs present in both predictions and labeled ground truth are scored; unmatched and unpredicted counts are reported separately.
+The JSON report is saved to `outputs/pklot_evaluation.json`. Adjust the sample size and thresholds with `--max-images`, `--pixel-threshold`, and `--occupancy-threshold`.
 
-## Important evaluation protocol
+**Interpretation:** this is an exploratory baseline, not a trained vehicle detector. Lighting, shadows, weather, and time-of-day changes can affect pixel differences. Report the evaluation protocol and do not treat the sample score as a final generalization result. For stronger evaluation, hold out entire dates (or camera/date groups) and tune thresholds only on training/validation dates.
 
-PKLot contains repeated images from fixed camera views, with captures grouped by date and weather. Do not randomly split individual frames: adjacent frames from the same day can be near-duplicates and leak scene conditions across splits. Use date-grouped or camera-and-date-grouped splits, and report the split protocol. PKLot is a Brazilian parking dataset, so it does not establish performance in Egyptian parking environments.
+## Evaluation protocol and limitations
 
-## Limitations
-
-- The existing difference-based classifier requires a carefully aligned empty reference image from the same camera.
-- Lighting, shadows, rain, camera movement, and reflections can affect difference scores.
-- Parking-space polygons are not detected automatically.
-- PKLot parser integration provides trusted geometry and labels; real model accuracy must be measured from predictions on held-out dates.
-- This project is a parking occupancy estimator, not a vehicle identity or license-plate recognition system.
+- Never randomly split adjacent frames from the same date across train/test sets; near-duplicate frames can cause leakage.
+- The empty-reference method requires a fixed, aligned camera view.
+- Parking-space polygons come from PKLot annotations; automatic parking-space discovery is not implemented.
+- PKLot is a Brazilian dataset and does not establish performance in Egyptian parking environments.
+- This is a parking occupancy estimator, not a vehicle identity or license-plate recognition system.
 
 ## Dataset
 
@@ -88,13 +78,13 @@ Official dataset page: https://web.inf.ufpr.br/vri/databases/parking-lot-databas
 
 ## Testing
 
-Run Project 07 tests:
+From the repository root:
 
 ```powershell
 python -m pytest 07-smart-parking-counter/tests -v
 ```
 
-Run the complete repository test suite:
+Run the complete repository suite:
 
 ```powershell
 python -m pytest -v
