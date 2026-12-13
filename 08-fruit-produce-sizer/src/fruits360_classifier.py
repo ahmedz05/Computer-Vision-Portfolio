@@ -120,12 +120,16 @@ def evaluate_prototypes(
     samples: list[tuple[str, Path]],
 ) -> dict:
     """Evaluate class prototypes with cosine similarity and return class metrics."""
-    label_to_index = {label: index for index, label in enumerate(labels)}
+    # Dataset split folder names can differ only by capitalization (for example,
+    # "BlackBerry 4" vs "Blackberry 4"). Match labels case-insensitively while
+    # retaining the training/prototype spelling in the report.
+    label_to_index = {label.casefold(): index for index, label in enumerate(labels)}
     confusion = np.zeros((len(labels), len(labels)), dtype=np.int64)
     skipped = 0
 
     for actual_label, path in samples:
-        if actual_label not in label_to_index:
+        actual_key = actual_label.casefold()
+        if actual_key not in label_to_index:
             skipped += 1
             continue
         image = cv2.imread(str(path))
@@ -134,7 +138,7 @@ def evaluate_prototypes(
             continue
         feature = extract_feature(image)
         predicted_index = int(np.argmax(prototypes @ feature))
-        actual_index = label_to_index[actual_label]
+        actual_index = label_to_index[actual_key]
         confusion[actual_index, predicted_index] += 1
 
     total = int(confusion.sum())
