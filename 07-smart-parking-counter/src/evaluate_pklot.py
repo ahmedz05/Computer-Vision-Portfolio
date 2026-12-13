@@ -41,6 +41,7 @@ def evaluate_dataset(
     max_images: int = 200,
     pixel_threshold: int = 25,
     occupancy_threshold: float = 0.12,
+    cameras: list[str] | None = None,
 ) -> dict:
     """Evaluate the difference baseline against paired PKLot XML annotations.
 
@@ -52,14 +53,22 @@ def evaluate_dataset(
     dataset_root = Path(dataset_root)
     if not dataset_root.is_dir():
         raise FileNotFoundError(f"PKLot dataset directory not found: {dataset_root}")
-    if max_images <= 0:
-        raise ValueError("max_images must be positive")
+    if max_images < 0:
+        raise ValueError("max_images must be zero (unlimited) or positive")
 
+    camera_filter = {name.upper() for name in cameras} if cameras else None
     grouped = defaultdict(list)
     for xml_path in sorted(dataset_root.rglob("*.xml")):
         image_path = xml_path.with_suffix(".jpg")
         if image_path.is_file():
             grouped[xml_path.parent].append((image_path, xml_path))
+
+    if camera_filter:
+        grouped = defaultdict(list, {
+            folder: pairs for folder, pairs in grouped.items()
+            if folder.relative_to(dataset_root).parts
+            and folder.relative_to(dataset_root).parts[0].upper() in camera_filter
+        })
 
     if not grouped:
         raise ValueError(f"No matching JPG/XML pairs found under {dataset_root}")
@@ -102,7 +111,7 @@ def evaluate_dataset(
         spaces = reference_annotation["spaces"]
 
         for image_path, xml_path in pairs:
-            if evaluated_images >= max_images:
+            if max_images and evaluated_images >= max_images:
                 break
             current_image = cv2.imread(str(image_path))
             if current_image is None:
@@ -140,7 +149,7 @@ def evaluate_dataset(
                 "f1": metrics["f1"],
             })
 
-        if evaluated_images >= max_images:
+        if max_images and evaluated_images >= max_images:
             break
 
     if evaluated_images == 0:
@@ -151,6 +160,7 @@ def evaluate_dataset(
     return {
         "dataset_root": str(dataset_root),
         "method": "same-camera-and-date empty-reference pixel difference baseline",
+        "camera_filter": sorted(camera_filter) if camera_filter else "all",
         "pixel_threshold": pixel_threshold,
         "occupancy_threshold": occupancy_threshold,
         "evaluated_images": evaluated_images,
@@ -174,7 +184,14 @@ def main() -> None:
         default=Path("data/PKLot/PKLot/PKLot"),
         help="Directory containing camera folders (for example PUCPR, UFPR04).",
     )
-    parser.add_argument("--max-images", type=int, default=200)
+    parser.add_argument(
+        "--max-images", type=int, default=200,
+        help="Maximum images across selected cameras; use 0 for all images.",
+    )
+    parser.add_argument(
+        "--camera", action="append", dest="cameras",
+        help="Camera folder to include; repeat for multiple cameras.",
+    )
     parser.add_argument("--pixel-threshold", type=int, default=25)
     parser.add_argument("--occupancy-threshold", type=float, default=0.12)
     parser.add_argument(
@@ -189,6 +206,7 @@ def main() -> None:
         max_images=args.max_images,
         pixel_threshold=args.pixel_threshold,
         occupancy_threshold=args.occupancy_threshold,
+        cameras=args.cameras,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
