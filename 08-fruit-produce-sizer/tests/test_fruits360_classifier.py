@@ -67,3 +67,29 @@ def test_build_and_evaluate_prototypes(tmp_path):
     assert counts == {"Apple": 2, "Banana": 2}
     assert metrics["evaluated_images"] == 4
     assert metrics["accuracy"] == 1.0
+
+def test_evaluate_matches_class_labels_case_insensitively(tmp_path):
+    training_samples = []
+    test_samples = []
+
+    for label, test_label, colour in (
+        ("BlackBerry 4", "Blackberry 4", (0, 0, 255)),
+        ("Banana", "BANANA", (0, 255, 255)),
+    ):
+        class_dir = tmp_path / label
+        class_dir.mkdir()
+        for index in range(2):
+            image = np.full((64, 64, 3), 255, dtype=np.uint8)
+            cv2.circle(image, (32, 32), 18, colour, -1)
+            path = class_dir / f"{index}.jpg"
+            assert cv2.imwrite(str(path), image)
+            training_samples.append((label, path))
+            test_samples.append((test_label, path))
+
+    labels, prototypes, _ = build_prototypes(training_samples)
+    metrics = evaluate_prototypes(labels, prototypes, test_samples)
+
+    assert metrics["evaluated_images"] == 4
+    assert metrics["skipped_images"] == 0
+    assert sum(item["support"] for item in metrics["per_class"]) == 4
+
