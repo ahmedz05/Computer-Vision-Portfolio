@@ -1,20 +1,17 @@
-
 # Project 07 — Smart Parking Occupancy Counter
 
-A computer-vision application that estimates parking-space occupancy by comparing a live parking-lot image with a reference image captured when the parking spaces are empty.
+A computer-vision application for estimating parking-space occupancy. It supports both a configurable empty-reference comparison pipeline and parsing/evaluation against the real PKLot dataset's per-space XML ground truth.
 
 ## Features
 
 - Configurable parking-space polygon regions.
 - Empty-reference image comparison.
-- Pixel-level difference analysis.
-- Configurable pixel and occupancy thresholds.
-- Individual parking-space classification.
-- Occupied and available space counts.
-- Overall occupancy-rate calculation.
-- Annotated parking-lot visualization.
-- JSON occupancy report.
-- Automated synthetic-image tests.
+- Pixel-level difference analysis and configurable thresholds.
+- Individual occupied/empty classifications and lot-level statistics.
+- Annotated parking-lot visualization and JSON reports.
+- PKLot XML annotation parser (space polygons and occupancy labels).
+- Ground-truth evaluation: accuracy, precision, recall, F1, and overall error rate.
+- Automated synthetic and annotation-parser tests.
 
 ## Technologies
 
@@ -22,134 +19,83 @@ A computer-vision application that estimates parking-space occupancy by comparin
 - OpenCV
 - NumPy
 - Pytest
+- Python standard-library XML parser
 
 ## Project Structure
 
 ```text
 07-smart-parking-counter/
 ├── README.md
-├── assets/
-├── outputs/
 ├── src/
 │   ├── __init__.py
-│   └── parking_counter.py
+│   ├── parking_counter.py
+│   └── pklot_dataset.py
 └── tests/
     ├── conftest.py
-    └── test_parking_counter.py
+    ├── test_parking_counter.py
+    └── test_pklot_dataset.py
 ```
 
-## How It Works
+## Existing reference-based workflow
 
-1. Load the current parking-lot image.
-2. Load a reference image showing the same parking lot with empty spaces.
-3. Define each parking space using polygon coordinates.
-4. Convert both images to grayscale.
-5. Calculate the absolute pixel difference inside each parking-space polygon.
-6. Ignore differences below a configurable pixel threshold.
-7. Calculate the proportion of changed pixels.
-8. Classify each space as occupied or empty.
-9. Calculate overall parking occupancy statistics.
-10. Generate an annotated image and JSON report.
+The original workflow compares a current image with an empty reference image from the same fixed camera. Parking-space polygons can be configured manually or loaded from PKLot XML using the parser below.
 
-## Usage
+## Parse PKLot annotations
 
-Change into the project directory before running the Python example:
+The original PKLot archive provides a matching XML annotation for each image. Each XML contains a parking-lot identifier, space IDs, polygon contour points, and an `occupied` attribute (1 = occupied, 0 = vacant).
+
+From the repository root, run the following after adjusting the example image path to a real file in your extracted dataset:
 
 ```powershell
 cd .\07-smart-parking-counter
+python -c "import cv2; from pathlib import Path; from src.pklot_dataset import parse_pklot_annotation; image=Path('data/PKLot/PKLot/UFPR04/Cloudy/2012-09-12/2012-09-12_06_05_16.jpg'); xml=image.with_suffix('.xml'); frame=cv2.imread(str(image)); print(parse_pklot_annotation(xml, frame.shape))"
 ```
 
-Then run the Python example below from that directory:
+The parser returns pixel-coordinate polygons and ground-truth occupancy labels. Unknown/missing occupancy labels are excluded from binary metric calculations.
+
+## Evaluate predictions
 
 ```python
-import cv2
+from src.pklot_dataset import evaluate_pklot_predictions
 
-from src.parking_counter import analyze_parking, annotate_parking
-
-current = cv2.imread("assets/current.jpg")
-empty_reference = cv2.imread("assets/empty_reference.jpg")
-
-spaces = [
-    {
-        "id": "A1",
-        "polygon": [[20, 40], [150, 40], [150, 250], [20, 250]],
-    },
-    {
-        "id": "A2",
-        "polygon": [[180, 40], [310, 40], [310, 250], [180, 250]],
-    },
-]
-
-results = analyze_parking(
-    current,
-    empty_reference,
-    spaces,
-    pixel_threshold=25,
-    occupancy_threshold=0.12,
-)
-
-annotated = annotate_parking(current, results)
-
-cv2.imwrite("outputs/parking_analysis.jpg", annotated)
-
-print("Total spaces:", results["total_spaces"])
-print("Occupied:", results["occupied_spaces"])
-print("Available:", results["available_spaces"])
-print("Occupancy rate:", results["occupancy_rate"])
+# Keys must be the same space IDs as the XML annotation.
+predictions = {"1": "occupied", "2": "empty"}
+metrics = evaluate_pklot_predictions(predictions, annotation)
+print(metrics)
 ```
 
-## Parking-Space Configuration
+The evaluation reports accuracy, precision, recall, F1, and overall error rate `(FP + FN) / N`. Only IDs present in both predictions and labeled ground truth are scored; unmatched and unpredicted counts are reported separately.
 
-Each space is represented by an ID and a polygon:
+## Important evaluation protocol
 
-```python
-{
-    "id": "A1",
-    "polygon": [
-        [20, 40],
-        [150, 40],
-        [150, 250],
-        [20, 250],
-    ],
-}
-```
-
-Coordinates must fall inside the input image.
-
-## Classification Parameters
-
-| Parameter | Purpose |
-|---|---|
-| `pixel_threshold` | Minimum grayscale difference for a pixel to count as changed |
-| `occupancy_threshold` | Minimum changed-pixel ratio required to classify a space as occupied |
-
-Both parameters can be adjusted to suit the camera and parking environment.
-
-## Outputs
-
-- `*_parking.jpg` — annotated parking-lot image.
-- `*_occupancy.json` — individual space classifications and overall statistics.
+PKLot contains repeated images from fixed camera views, with captures grouped by date and weather. Do not randomly split individual frames: adjacent frames from the same day can be near-duplicates and leak scene conditions across splits. Use date-grouped or camera-and-date-grouped splits, and report the split protocol. PKLot is a Brazilian parking dataset, so it does not establish performance in Egyptian parking environments.
 
 ## Limitations
 
-- Requires a reference image of the same parking lot with empty spaces.
-- Current and reference images must have matching dimensions and reasonably consistent alignment.
-- Lighting, shadows, weather, camera movement, and reflections can affect difference scores.
-- Parking-space polygons are configured manually.
-- The current implementation does not detect parking-space boundaries automatically.
-- This is a reference-based occupancy estimator, not a trained vehicle detector.
-- Real-world accuracy must be evaluated using actual parking-lot images.
+- The existing difference-based classifier requires a carefully aligned empty reference image from the same camera.
+- Lighting, shadows, rain, camera movement, and reflections can affect difference scores.
+- Parking-space polygons are not detected automatically.
+- PKLot parser integration provides trusted geometry and labels; real model accuracy must be measured from predictions on held-out dates.
+- This project is a parking occupancy estimator, not a vehicle identity or license-plate recognition system.
+
+## Dataset
+
+PKLot is provided by the Vision, Robotics and Imaging Laboratory at UFPR and is distributed under CC BY 4.0. Cite the original paper in publications:
+
+Almeida et al., “PKLot — A robust dataset for parking lot classification,” *Expert Systems with Applications*, 42(11), 4937–4949, 2015.
+
+Official dataset page: https://web.inf.ufpr.br/vri/databases/parking-lot-database/
 
 ## Testing
+
+Run Project 07 tests:
+
+```powershell
+python -m pytest 07-smart-parking-counter/tests -v
+```
 
 Run the complete repository test suite:
 
 ```powershell
 python -m pytest -v
-```
-
-Run Project 07 tests only:
-
-```powershell
-python -m pytest 07-smart-parking-counter/tests -v
 ```
