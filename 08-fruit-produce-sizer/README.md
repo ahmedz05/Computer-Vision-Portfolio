@@ -122,6 +122,19 @@ A reproducible sample run with seed 42, up to 20 training images per class, and 
 
 The ten skipped test images were not included in the metric denominator. This is an initial sampled benchmark, not a full-dataset result. The recorded report is generated locally at `outputs/fruits360_evaluation.json`; generated outputs and the dataset are not assumed to be committed to the repository.
 
+A larger follow-up run using seed 42, up to 50 training images per class, and up to 25 test images per class produced:
+
+| Metric | Initial sample | Extended sample |
+|---|---:|---:|
+| Training images used | 5,560 | 13,900 |
+| Test images evaluated | 2,770 | 6,925 |
+| Skipped test images | 10 | 25 |
+| Accuracy | 86.7509% | 88.5632% |
+| Macro F1 | 86.2236% | 87.8465% |
+
+The extended sample improved accuracy by 1.81 percentage points and macro F1 by 1.62 percentage points. These are sampled benchmark results using the same feature-prototype method and seed; they are not a full-dataset evaluation or evidence of calibrated physical sizing. Its local report is `outputs/fruits360_extended_evaluation.json`.
+
+
 
 ## Measurement outputs
 
