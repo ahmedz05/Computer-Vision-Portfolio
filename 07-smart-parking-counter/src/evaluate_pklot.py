@@ -77,6 +77,7 @@ def evaluate_dataset(
     evaluated_images = 0
     skipped_groups = 0
     skipped_images = 0
+    reference_images_excluded = 0
     per_image = []
 
     for folder in sorted(grouped):
@@ -111,6 +112,10 @@ def evaluate_dataset(
         spaces = reference_annotation["spaces"]
 
         for image_path, xml_path in pairs:
+            # The empty reference is calibration data, not an evaluation sample.
+            if image_path == reference_pair[0]:
+                reference_images_excluded += 1
+                continue
             if max_images and evaluated_images >= max_images:
                 break
             current_image = cv2.imread(str(image_path))
@@ -165,6 +170,7 @@ def evaluate_dataset(
         "occupancy_threshold": occupancy_threshold,
         "evaluated_images": evaluated_images,
         "skipped_images": skipped_images,
+        "reference_images_excluded": reference_images_excluded,
         "date_camera_groups_without_empty_reference": skipped_groups,
         "aggregate": _metrics_from_counts(tp, tn, fp, fn),
         "per_image": per_image,
@@ -213,6 +219,7 @@ def main() -> None:
     print(json.dumps({
         "evaluated_images": report["evaluated_images"],
         "skipped_images": report["skipped_images"],
+        "reference_images_excluded": report["reference_images_excluded"],
         "groups_without_empty_reference": report[
             "date_camera_groups_without_empty_reference"
         ],
