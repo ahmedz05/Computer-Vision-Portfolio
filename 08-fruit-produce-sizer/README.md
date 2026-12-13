@@ -92,6 +92,20 @@ cv2.imwrite(
 )
 ```
 
+## Real-data recognition benchmark — Fruits-360
+
+The project includes a separate classical-vision recognition benchmark using the Fruits-360 directory layout (`Training/<class>/` and `Test/<class>/`). It extracts a combined Histogram of Oriented Gradients (HOG) and HSV colour-histogram descriptor, builds one mean feature prototype per class from the training split, and predicts test labels using cosine similarity.
+
+Run from this project directory:
+
+```powershell
+python -m src.train_fruits360 --dataset-root data/fruits360 --max-train-per-class 20 --max-test-per-class 10 --seed 42 --output outputs/fruits360_evaluation.json
+```
+
+The default run samples up to 20 training and 10 test images per class, using a fixed seed for reproducibility. Use `--max-train-per-class 0` or `--max-test-per-class 0` to use every image in the corresponding split. The JSON report contains overall accuracy, macro F1, per-class metrics, sample counts, and limitations.
+
+This is a lightweight feature-prototype baseline, not a deep neural network. The training and test folders remain separate. Results must be reported from the generated run rather than assumed in advance.
+
 ## Measurement outputs
 
 | Measurement | Unit | Description |
